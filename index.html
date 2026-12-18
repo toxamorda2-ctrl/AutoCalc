@@ -1,0 +1,5210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0B0E14" />
+  <title>VL Auto Import — Подбор и калькулятор пригона авто</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0B0E14;
+      --bg-elevated: #10151F;
+      --card: #141923;
+      --card-hover: #19202D;
+      --border: #232B3B;
+      --border-light: #2E384D;
+      --accent: #F59E0B;
+      --accent-hover: #FBBF24;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-glow: rgba(245, 158, 11, 0.28);
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warning-bg: rgba(245, 158, 11, 0.10);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      --transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 85% 360px at 50% -100px, rgba(245, 158, 11, 0.12), transparent 72%),
+        radial-gradient(circle at 90% 25%, rgba(59, 130, 246, 0.05), transparent 45%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    body.overlay-open {
+      overflow: hidden;
+    }
+
+    button, input, textarea, a {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Gentle Snow Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+      display: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+      position: relative;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        max-width: 720px;
+        padding: 22px 20px 44px;
+      }
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 14, 20, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      margin: -14px -14px 16px;
+      padding: 12px 14px 12px;
+      border-bottom: 1px solid rgba(35, 43, 59, 0.8);
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .header {
+        margin: -22px -20px 20px;
+        padding: 16px 20px 14px;
+        border-radius: 0 0 20px 20px;
+      }
+    }
+
+    .header-bg-decor {
+      position: absolute;
+      right: -18px;
+      top: -6px;
+      width: 220px;
+      height: 82px;
+      opacity: 0.08;
+      pointer-events: none;
+      color: var(--accent);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #0B0E14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px -4px rgba(245, 158, 11, 0.45);
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .brand-name {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+
+    .since-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent-hover);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .live-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    @media (min-width: 440px) {
+      .live-badge {
+        display: inline-flex;
+      }
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+      flex-shrink: 0;
+    }
+
+    .live-dot.fallback {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+    }
+
+    .menu-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .menu-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* 3 Main Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      position: relative;
+      z-index: 2;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 9px 4px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: var(--transition);
+      min-height: 48px;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    @media (min-width: 520px) {
+      .tab-btn {
+        flex-direction: row;
+        font-size: 12.5px;
+        gap: 6px;
+        padding: 11px 8px;
+      }
+    }
+
+    .tab-btn svg {
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(180deg, #F59E0B 0%, #E08E05 100%);
+      color: #0B0E14;
+      box-shadow: 0 6px 18px -4px rgba(245, 158, 11, 0.45);
+    }
+
+    /* Tab Panels */
+    .tab-panel {
+      display: none;
+      animation: fadeUp 0.24s ease both;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 15px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 22px 22px;
+      }
+    }
+
+    .card-decor-svg {
+      position: absolute;
+      right: -14px;
+      bottom: -14px;
+      width: 190px;
+      height: 76px;
+      opacity: 0.05;
+      pointer-events: none;
+      color: var(--accent);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Range Slider */
+    .range-wrap {
+      padding: 6px 0 4px;
+    }
+
+    input[type="range"].styled-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--progress, 50%),
+        #232B3B var(--progress, 50%),
+        #232B3B 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].styled-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 4px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(245, 158, 11, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].styled-range::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6), 0 0 0 7px rgba(245, 158, 11, 0.25);
+    }
+
+    input[type="range"].styled-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 4px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(245, 158, 11, 0.18);
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      min-height: 38px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-light);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #0B0E14;
+      font-size: 14.5px;
+      font-weight: 800;
+      padding: 14px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: var(--transition);
+      box-shadow: 0 10px 24px -8px rgba(245, 158, 11, 0.55);
+      min-height: 50px;
+      text-align: center;
+      line-height: 1.25;
+      text-decoration: none;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -8px rgba(245, 158, 11, 0.65);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+      filter: grayscale(0.25);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      appearance: none;
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: var(--transition);
+      min-height: 43px;
+      text-decoration: none;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    /* =====================================================================
+       TAB 1 — BUDGET FINDER
+       ===================================================================== */
+    .budget-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .budget-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .budget-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+      min-height: 35px;
+    }
+
+    .filter-pill:hover:not(.active) {
+      border-color: var(--border-light);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0B0E14;
+      font-weight: 700;
+    }
+
+    .models-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .models-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .car-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      transition: var(--transition);
+      box-shadow: var(--shadow-card);
+    }
+
+    .car-card:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .car-visual {
+      background: radial-gradient(ellipse 80% 65% at 50% 88%, rgba(245, 158, 11, 0.14), rgba(11, 14, 20, 0.85) 75%);
+      border: 1px solid rgba(35, 43, 59, 0.9);
+      border-radius: 13px;
+      padding: 12px 12px 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 82px;
+      overflow: hidden;
+    }
+
+    .car-visual svg {
+      width: 100%;
+      max-width: 175px;
+      height: 62px;
+      display: block;
+    }
+
+    .car-visual-tag {
+      position: absolute;
+      top: 8px;
+      left: 9px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: rgba(11, 14, 20, 0.72);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .car-country-badge {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(11, 14, 20, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .car-name {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .car-price {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .car-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .spec-chip {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    .car-feature {
+      font-size: 12.5px;
+      color: #CBD5E1;
+      line-height: 1.45;
+      padding-left: 10px;
+      border-left: 2px solid rgba(245, 158, 11, 0.55);
+      margin-top: 9px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 18px;
+      background: var(--card);
+      border: 1px dashed var(--border-light);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .empty-state h3 {
+      color: var(--text);
+      font-size: 15.5px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      max-width: 320px;
+      margin: 0 auto 14px;
+    }
+
+    /* =====================================================================
+       TAB 2 — SPECIFIC CAR BUILDER
+       ===================================================================== */
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 580px) {
+      .brand-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .brand-card {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 6px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: var(--transition);
+      min-height: 74px;
+    }
+
+    .brand-card:hover:not(.active) {
+      border-color: var(--border-light);
+      background: var(--card-hover);
+    }
+
+    .brand-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 8px 18px -10px var(--accent-glow);
+    }
+
+    .brand-emblem {
+      width: 42px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E2E8F0;
+      transition: color 0.2s ease;
+    }
+
+    .brand-card.active .brand-emblem {
+      color: var(--accent-hover);
+    }
+
+    .brand-card-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .model-pills-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .model-choice-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      transition: var(--transition);
+      min-height: 41px;
+    }
+
+    .model-choice-btn:hover:not(.active) {
+      border-color: var(--border-light);
+      background: var(--card-hover);
+    }
+
+    .model-choice-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .gen-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    @media (min-width: 540px) {
+      .gen-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .gen-card {
+      appearance: none;
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: var(--transition);
+    }
+
+    .gen-card:hover:not(.active) {
+      border-color: var(--border-light);
+      background: var(--card-hover);
+    }
+
+    .gen-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+
+    .gen-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gen-svg-wrap {
+      width: 96px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+
+    .gen-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .gen-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .gen-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .gen-price {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Color swatches */
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+    }
+
+    .color-option {
+      appearance: none;
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      min-width: 52px;
+    }
+
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--border-light);
+      transition: var(--transition);
+      position: relative;
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.18);
+    }
+
+    .color-option.active .color-dot {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+      transform: scale(1.08);
+    }
+
+    .color-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .color-option.active .color-name {
+      color: var(--accent-hover);
+    }
+
+    /* Result Box (Tab 2) */
+    .match-box {
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      animation: fadeUp 0.25s ease both;
+    }
+
+    .match-box.ok {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.06) 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .match-box.short {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.13) 0%, rgba(20, 25, 35, 0.95) 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.48);
+    }
+
+    .match-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.3;
+    }
+
+    .match-box.ok .match-title {
+      color: #34D399;
+    }
+
+    .match-box.short .match-title {
+      color: #FBBF24;
+    }
+
+    .match-desc {
+      font-size: 13.5px;
+      color: #E2E8F0;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .alt-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 14px 0 10px;
+    }
+
+    .alt-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .alt-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .alt-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .alt-threshold-note {
+      background: rgba(11, 14, 20, 0.65);
+      border: 1px dashed var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* =====================================================================
+       TAB 3 — CALCULATOR
+       ===================================================================== */
+    .rates-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(11, 14, 20, 0.6);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rates-strip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .rates-meta {
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .country-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .country-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: var(--transition);
+      min-height: 76px;
+      justify-content: center;
+    }
+
+    .country-btn:hover:not(.active) {
+      border-color: var(--border-light);
+      background: var(--card-hover);
+    }
+
+    .country-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 8px 20px -10px var(--accent-glow);
+    }
+
+    .country-flag {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .country-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .country-code {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .country-btn.active .country-code {
+      color: var(--accent);
+    }
+
+    .control-block {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(35, 43, 59, 0.85);
+    }
+
+    .control-block:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .control-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .number-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: var(--transition);
+      margin-bottom: 12px;
+    }
+
+    .number-input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+
+    .number-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 13px 14px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .number-suffix {
+      padding-right: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .age-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .age-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: var(--transition);
+      min-height: 62px;
+      text-align: center;
+    }
+
+    .age-btn:hover:not(.active) {
+      border-color: var(--border-light);
+    }
+
+    .age-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .age-main {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .age-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .age-btn.active .age-sub {
+      color: var(--accent);
+    }
+
+    .warning-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 13px;
+      border-radius: var(--radius-md);
+      background: var(--warning-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FDE68A;
+      font-size: 12.5px;
+      line-height: 1.45;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .warning-box.visible {
+      display: flex;
+    }
+
+    .warning-box svg {
+      flex-shrink: 0;
+      color: var(--accent);
+      margin-top: 1px;
+    }
+
+    .result-card {
+      background: linear-gradient(180deg, #171E2C 0%, #131823 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .breakdown-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .breakdown-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(35, 43, 59, 0.9);
+    }
+
+    .breakdown-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .b-left {
+      min-width: 0;
+    }
+
+    .b-label {
+      font-size: 13.5px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .b-note {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .b-value {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .total-box {
+      background: rgba(11, 14, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .total-caption {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .total-amount {
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    @media (min-width: 400px) {
+      .total-amount {
+        font-size: 34px;
+      }
+    }
+
+    .total-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .calc-disclaimer {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.48;
+      margin-bottom: 16px;
+      padding: 0 2px;
+    }
+
+    /* =====================================================================
+       LEAD FORM, 152-FZ & ANTISPAM
+       ===================================================================== */
+    .lead-card {
+      margin-top: 6px;
+      border: 1px solid var(--border-light);
+      scroll-margin-top: 132px;
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    }
+
+    .lead-card.highlight-pulse {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2), var(--shadow-card);
+    }
+
+    .lead-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .lead-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .attached-context {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+
+    .attached-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .attached-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .attached-clear {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .attached-clear:hover {
+      color: var(--text);
+    }
+
+    .attached-main {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .attached-sub {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .form-alert {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .form-alert:empty {
+      display: none !important;
+    }
+
+    .form-alert.error.visible {
+      display: block;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #FECACA;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-label span {
+      color: var(--accent);
+    }
+
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 5px;
+    }
+
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-input.invalid {
+      border-color: rgba(239, 68, 68, 0.7);
+    }
+
+    .form-input::placeholder,
+    .form-textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    .form-input:focus,
+    .form-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    /* Contact switcher */
+    .contact-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 10px;
+    }
+
+    .contact-mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .contact-mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+    }
+
+    /* 152-FZ Consent Checkbox */
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(11, 14, 20, 0.55);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .consent-row.invalid {
+      border-color: rgba(239, 68, 68, 0.75);
+    }
+
+    .consent-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .consent-row input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .consent-row input[type="checkbox"]:checked::after {
+      content: '';
+      width: 6px;
+      height: 10px;
+      border: solid #0B0E14;
+      border-width: 0 2.4px 2.4px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    .consent-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Honeypot hidden field */
+    .hp-field {
+      position: absolute !important;
+      left: -9999px !important;
+      width: 1px !important;
+      height: 1px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Swipe Anti-spam Track */
+    .swipe-captcha {
+      position: relative;
+      height: 52px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1.5px solid var(--border-light);
+      margin-bottom: 14px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: pan-y;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .swipe-captcha.verified {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.10);
+    }
+
+    .swipe-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.42));
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+
+    .swipe-captcha.verified .swipe-fill {
+      width: 100% !important;
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .swipe-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px 0 56px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+      text-align: center;
+      transition: color 0.2s ease;
+    }
+
+    .swipe-captcha.verified .swipe-label {
+      padding: 0 16px;
+      color: #34D399;
+    }
+
+    .swipe-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #0B0E14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+      transition: background 0.2s ease;
+    }
+
+    .swipe-captcha.verified .swipe-thumb {
+      background: var(--success);
+      color: #0B0E14;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .swipe-range-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: grab;
+      margin: 0;
+      z-index: 3;
+    }
+
+    .swipe-range-input:active {
+      cursor: grabbing;
+    }
+
+    .swipe-captcha.verified .swipe-range-input {
+      pointer-events: none;
+    }
+
+    .cooldown-note {
+      display: none;
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent-hover);
+      margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cooldown-note.visible {
+      display: block;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(11, 14, 20, 0.25);
+      border-top-color: #0B0E14;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Success Screen */
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 20px 8px 8px;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .success-screen.visible {
+      display: block;
+    }
+
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--success-soft);
+      border: 2px solid var(--success);
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.25);
+    }
+
+    .success-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .success-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      max-width: 360px;
+      margin: 0 auto 18px;
+      line-height: 1.5;
+    }
+
+    /* =====================================================================
+       SIDE DRAWER MENU (SECTIONED NAVIGATION WITH BACK BUTTON)
+       ===================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 8, 13, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      width: min(92vw, 410px);
+      background: #0E131C;
+      border-left: 1px solid var(--border-light);
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -20px 0 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(20, 25, 35, 0.9);
+      min-height: 68px;
+    }
+
+    .drawer-back-btn {
+      appearance: none;
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .drawer-back-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .drawer-sub-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drawer-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .drawer-close:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .drawer-view {
+      display: none;
+      animation: fadeUp 0.2s ease both;
+    }
+
+    .drawer-view.active {
+      display: block;
+    }
+
+    .drawer-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .drawer-nav-item {
+      appearance: none;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      transition: var(--transition);
+    }
+
+    .drawer-nav-item:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+      transform: translateX(-2px);
+    }
+
+    .drawer-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .drawer-nav-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-nav-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .drawer-nav-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .drawer-desc {
+      font-size: 13.5px;
+      color: #CBD5E1;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .stat-num {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .gallery-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .gallery-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: linear-gradient(145deg, #121824 0%, #0B0E14 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-caption {
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .gallery-sub {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .reviews-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .review-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .review-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .review-author {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .review-stars {
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .review-car {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-hover);
+      margin-bottom: 5px;
+    }
+
+    .review-text {
+      font-size: 12.5px;
+      color: #CBD5E1;
+      line-height: 1.48;
+    }
+
+    .stages-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-item {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stage-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stage-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .stage-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    /* Address & Contacts view */
+    .contact-info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .contact-info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 13px;
+    }
+
+    .contact-info-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .contact-info-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+      text-decoration: none;
+    }
+
+    a.contact-info-val:hover {
+      color: var(--accent);
+    }
+
+    .maps-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-map {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: var(--transition);
+      min-height: 48px;
+    }
+
+    .btn-map.gis {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      color: #34D399;
+    }
+
+    .btn-map.gis:hover {
+      background: rgba(16, 185, 129, 0.24);
+    }
+
+    .btn-map.yandex {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      color: #FBBF24;
+    }
+
+    .btn-map.yandex:hover {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    .drawer-foot {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.92);
+    }
+
+    /* =====================================================================
+       BUG REPORT MODAL
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 8, 13, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      animation: fadeUp 0.2s ease both;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      padding-top: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 375px) {
+      .preset-btn {
+        font-size: 11px;
+        padding: 8px 2px;
+      }
+      .tab-btn {
+        font-size: 10.5px;
+        padding: 8px 2px;
+      }
+      .country-title {
+        font-size: 12.5px;
+      }
+      .age-main {
+        font-size: 12px;
+      }
+      .brand-name {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header">
+      <svg class="header-bg-decor" viewBox="0 0 240 90" fill="none" aria-hidden="true">
+        <path d="M12 68h214" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 6"/>
+        <path d="M28 62c6-12 20-20 42-22l28-14c18-8 44-9 64-2l24 10c14 5 24 12 26 22l4 6H28z" stroke="currentColor" stroke-width="2"/>
+        <circle cx="72" cy="64" r="10" stroke="currentColor" stroke-width="2"/>
+        <circle cx="176" cy="64" r="10" stroke="currentColor" stroke-width="2"/>
+      </svg>
+
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-logo" id="headerLogoBox" aria-hidden="true"></div>
+          <div class="brand-text">
+            <div class="brand-name" id="headerCompanyName">VL Auto Import</div>
+            <div class="since-badge" id="headerSinceBadge">Работаем с 2018 года</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="live-badge" id="fxStatusBadge" title="Статус курсов валют ЦБ РФ">
+            <span class="live-dot" id="fxStatusDot"></span>
+            <span id="fxStatusText">ЦБ РФ</span>
+          </div>
+          <button class="menu-btn" id="openDrawerBtn" type="button" aria-label="Открыть меню компании">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="17" x2="20" y2="17"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Разделы приложения">
+        <button class="tab-btn active" id="tabBudgetBtn" role="tab" aria-selected="true" aria-controls="panelBudget" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span>Подбор по бюджету</span>
+        </button>
+        <button class="tab-btn" id="tabSpecificBtn" role="tab" aria-selected="false" aria-controls="panelSpecific" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+          </svg>
+          <span>Конкретное авто</span>
+        </button>
+        <button class="tab-btn" id="tabCalcBtn" role="tab" aria-selected="false" aria-controls="panelCalc" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2"/>
+            <line x1="8" y1="6" x2="16" y2="6"/>
+            <line x1="8" y1="10" x2="16" y2="10"/>
+            <line x1="8" y1="14" x2="12" y2="14"/>
+            <line x1="8" y1="18" x2="16" y2="18"/>
+          </svg>
+          <span>Калькулятор пригона</span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ===================================================================
+           TAB 1 (DEFAULT): ПОДБОР ПО БЮДЖЕТУ
+           =================================================================== -->
+      <section class="tab-panel active" id="panelBudget" role="tabpanel" aria-labelledby="tabBudgetBtn">
+        <div class="card">
+          <svg class="card-decor-svg" viewBox="0 0 200 80" fill="none" aria-hidden="true">
+            <path d="M8 64h184M24 58l14-18 32-12h54l30 12 18 8v10H24z" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <div class="section-label" style="margin-bottom: 10px;">Ваш бюджет под ключ во Владивостоке</div>
+          <div class="budget-hero">
+            <div class="budget-value" id="budgetValueLabel">1 500 000 ₽</div>
+            <div class="budget-count" id="budgetCountBadge">Найдено: 0 авто</div>
+          </div>
+          <div class="range-wrap">
+            <input type="range" class="styled-range" id="budgetSlider" min="500000" max="4500000" step="50000" value="1500000" aria-label="Бюджет на покупку авто" />
+            <div class="range-scale">
+              <span>500 тыс ₽</span>
+              <span>2.5 млн ₽</span>
+              <span>4.5 млн ₽</span>
+            </div>
+          </div>
+
+          <div class="preset-grid" id="budgetPresets">
+            <button class="preset-btn" type="button" data-budget="600000">600 тыс</button>
+            <button class="preset-btn" type="button" data-budget="1000000">1 млн</button>
+            <button class="preset-btn active" type="button" data-budget="1500000">1.5 млн</button>
+            <button class="preset-btn" type="button" data-budget="2500000">2.5 млн</button>
+          </div>
+
+          <div class="filter-pills" id="bodyFilterPills" role="group" aria-label="Фильтр по типу кузова">
+            <button class="filter-pill active" type="button" data-body="Все">Все</button>
+            <button class="filter-pill" type="button" data-body="Кей-кар">Кей-кар</button>
+            <button class="filter-pill" type="button" data-body="Хэтчбек">Хэтчбек</button>
+            <button class="filter-pill" type="button" data-body="Седан">Седан</button>
+            <button class="filter-pill" type="button" data-body="Универсал">Универсал</button>
+            <button class="filter-pill" type="button" data-body="Кроссовер">Кроссовер</button>
+            <button class="filter-pill" type="button" data-body="Минивэн">Минивэн</button>
+          </div>
+        </div>
+
+        <div class="models-grid" id="modelsGrid"></div>
+        <div class="empty-state" id="emptyModelsState" style="display: none;">
+          <h3>В этом бюджете и кузове пока нет вариантов</h3>
+          <p>Увеличьте бюджет ползунком выше или выберите «Все» кузова, чтобы увидеть доступные модели.</p>
+          <button class="btn-secondary" type="button" id="resetFilterBtn" style="max-width: 240px; margin: 0 auto;">Показать все кузова</button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 2: КОНКРЕТНОЕ АВТО (5-ШАГОВЫЙ КОНСТРУКТОР)
+           =================================================================== -->
+      <section class="tab-panel" id="panelSpecific" role="tabpanel" aria-labelledby="tabSpecificBtn">
+        <!-- Step 1: Brand -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-label"><span class="step-badge">1</span> Выберите марку</div>
+          </div>
+          <div class="brand-grid" id="specificBrandGrid"></div>
+        </div>
+
+        <!-- Step 2: Model -->
+        <div class="card" id="specificStepModel" style="display: none;">
+          <div class="card-header">
+            <div class="section-label"><span class="step-badge">2</span> Модель <span id="selectedBrandTitle" style="color: var(--accent);"></span></div>
+          </div>
+          <div class="model-pills-grid" id="specificModelGrid"></div>
+        </div>
+
+        <!-- Step 3: Generation -->
+        <div class="card" id="specificStepGen" style="display: none;">
+          <div class="card-header">
+            <div class="section-label"><span class="step-badge">3</span> Поколение и годы выпуска</div>
+          </div>
+          <div class="gen-grid" id="specificGenGrid"></div>
+        </div>
+
+        <!-- Step 4 & 5: Color + Budget -->
+        <div class="card" id="specificStepOptions" style="display: none;">
+          <div class="control-block">
+            <div class="card-header">
+              <div class="section-label"><span class="step-badge">4</span> Цвет кузова (по желанию)</div>
+            </div>
+            <div class="color-row" id="specificColorRow"></div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-top">
+              <label class="section-label" for="specificBudgetInput"><span class="step-badge">5</span> Ваш бюджет под ключ</label>
+              <span class="control-hint" id="specificBudgetHint">1 500 000 ₽</span>
+            </div>
+            <div class="number-input-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="specificBudgetInput"
+                class="number-input"
+                value="1 500 000"
+                autocomplete="off"
+                aria-label="Ваш бюджет в рублях"
+              />
+              <span class="number-suffix">₽</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" class="styled-range" id="specificBudgetSlider" min="500000" max="4500000" step="50000" value="1500000" aria-label="Ползунок бюджета для конкретного авто" />
+              <div class="range-scale">
+                <span>500 тыс ₽</span>
+                <span>2.5 млн ₽</span>
+                <span>4.5 млн ₽</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result & Smart Alternatives -->
+        <div id="specificResultContainer"></div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 3: КАЛЬКУЛЯТОР ПРИГОНА
+           =================================================================== -->
+      <section class="tab-panel" id="panelCalc" role="tabpanel" aria-labelledby="tabCalcBtn">
+        <div class="card">
+          <div class="control-block">
+            <div class="card-header">
+              <div class="section-label">1. Страна покупки</div>
+            </div>
+            <div class="country-grid" id="countrySelector">
+              <button class="country-btn active" type="button" data-country="JP">
+                <span class="country-flag" aria-hidden="true">🇯🇵</span>
+                <span class="country-title">Япония</span>
+                <span class="country-code">JPY · ¥</span>
+              </button>
+              <button class="country-btn" type="button" data-country="KR">
+                <span class="country-flag" aria-hidden="true">🇰🇷</span>
+                <span class="country-title">Корея</span>
+                <span class="country-code">KRW · ₩</span>
+              </button>
+              <button class="country-btn" type="button" data-country="CN">
+                <span class="country-flag" aria-hidden="true">🇨🇳</span>
+                <span class="country-title">Китай</span>
+                <span class="country-code">CNY · ¥</span>
+              </button>
+            </div>
+
+            <div class="rates-strip" id="ratesStrip">
+              <span id="activeRateText">Загрузка курсов ЦБ РФ...</span>
+              <span class="rates-meta" id="eurRateText">1 € = — ₽</span>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-top">
+              <label class="control-title" for="priceInput">Стоимость авто (<span id="priceCountryLabel">Япония</span>)</label>
+              <span class="control-hint" id="priceRubPreview">≈ 0 ₽</span>
+            </div>
+            <div class="number-input-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="priceInput"
+                class="number-input"
+                autocomplete="off"
+                aria-label="Цена автомобиля в валюте страны"
+              />
+              <span class="number-suffix" id="priceSuffix">JPY ¥</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" class="styled-range" id="priceSlider" aria-label="Ползунок цены авто" />
+              <div class="range-scale">
+                <span id="priceMinLabel">300 000</span>
+                <span id="priceMaxLabel">6 000 000</span>
+              </div>
+            </div>
+            <div class="preset-grid" id="pricePresets"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="control-block">
+            <div class="card-header">
+              <div class="section-label">2. Возраст автомобиля</div>
+            </div>
+            <div class="age-grid" id="ageSelector">
+              <button class="age-btn" type="button" data-age="under3">
+                <span class="age-main">До 3 лет</span>
+                <span class="age-sub">48% от цены</span>
+              </button>
+              <button class="age-btn active" type="button" data-age="3to5">
+                <span class="age-main">3–5 лет</span>
+                <span class="age-sub">Проходной</span>
+              </button>
+              <button class="age-btn" type="button" data-age="over5">
+                <span class="age-main">Старше 5 лет</span>
+                <span class="age-sub">Повыш. ставка</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-top">
+              <label class="control-title" for="engineInput">Объём двигателя</label>
+              <span class="control-hint" id="engineLitersHint">1.5 л</span>
+            </div>
+            <div class="number-input-wrap">
+              <input
+                type="number"
+                inputmode="numeric"
+                id="engineInput"
+                class="number-input"
+                min="660"
+                max="3500"
+                step="10"
+                value="1500"
+                aria-label="Объём двигателя в кубических сантиметрах"
+              />
+              <span class="number-suffix">см³</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" class="styled-range" id="engineSlider" min="660" max="3500" step="10" value="1500" aria-label="Ползунок объёма двигателя" />
+              <div class="range-scale">
+                <span>660 см³ (кей-кар)</span>
+                <span>2000 см³</span>
+                <span>3500 см³</span>
+              </div>
+            </div>
+
+            <div class="warning-box" id="utilWarning" role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <div>
+                <strong>Объём выше 3 000 см³:</strong> льготный утильсбор для физлиц не действует — применяется повышенный коммерческий утильсбор (от ~2,15 млн ₽). В смете ниже указан базовый расчёт без коммерческого утильсбора — точную сумму рассчитает менеджер.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card result-card">
+          <svg class="card-decor-svg" viewBox="0 0 200 80" fill="none" aria-hidden="true">
+            <path d="M8 62h184M30 56c10-18 28-24 62-24h40c18 0 34 8 42 24H30z" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <div class="card-header">
+            <div class="section-label">3. Прозрачная смета в рублях</div>
+          </div>
+
+          <ul class="breakdown-list">
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Стоимость авто по курсу</div>
+                <span class="b-note" id="bdCarNote">1 500 000 ¥</span>
+              </div>
+              <div class="b-value" id="bdCarRub">0 ₽</div>
+            </li>
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Расходы по стране и фрахт</div>
+                <span class="b-note" id="bdFreightNote">Аукцион, логистика и доставка до Владивостока</span>
+              </div>
+              <div class="b-value" id="bdFreightRub">140 000 ₽</div>
+            </li>
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Таможенная пошлина (ЕТС)</div>
+                <span class="b-note" id="bdDutyNote">1.7 € / см³ × 1 500 см³</span>
+              </div>
+              <div class="b-value" id="bdDutyRub">0 ₽</div>
+            </li>
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Утилизационный сбор</div>
+                <span class="b-note" id="bdUtilNote">Льготный тариф для личного пользования</span>
+              </div>
+              <div class="b-value" id="bdUtilRub">5 200 ₽</div>
+            </li>
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Брокер, СВХ, СБКТС и ЭПТС</div>
+                <span class="b-note">Оформление на таможне и лаборатория</span>
+              </div>
+              <div class="b-value" id="bdBrokerRub">85 000 ₽</div>
+            </li>
+            <li class="breakdown-item">
+              <div class="b-left">
+                <div class="b-label">Комиссия компании</div>
+                <span class="b-note">Подбор, проверка, выкуп и сопровождение</span>
+              </div>
+              <div class="b-value" id="bdCommissionRub">50 000 ₽</div>
+            </li>
+          </ul>
+
+          <div class="total-box">
+            <div class="total-caption">
+              <span>Под ключ во Владивостоке</span>
+              <span id="totalAgeBadge">3–5 лет</span>
+            </div>
+            <div class="total-amount" id="totalTurnkey">0 ₽</div>
+            <div class="total-sub">По текущему курсу ЦБ РФ</div>
+          </div>
+
+          <p class="calc-disclaimer">
+            Расчёт ориентировочный. Итоговая стоимость уточняется менеджером с учётом мощности двигателя, актуальных ставок утильсбора и курса на день оплаты.
+          </p>
+
+          <button class="btn-primary" type="button" id="ctaFromCalc">
+            <span>Получить точный расчёт и варианты с аукционов</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           LEAD FORM (SHARED)
+           =================================================================== -->
+      <section class="card lead-card" id="leadFormSection" aria-labelledby="leadFormTitle">
+        <div id="leadFormWrap">
+          <h2 class="lead-title" id="leadFormTitle">Оставить заявку на расчёт</h2>
+          <p class="lead-subtitle">Менеджер проверит актуальные торги и пришлёт 3–5 живых лотов с точной ценой во Владивостоке.</p>
+
+          <div class="attached-context" id="attachedContext">
+            <div class="attached-header">
+              <span class="attached-tag" id="attachedTag">Подбор по бюджету</span>
+              <button class="attached-clear" type="button" id="resetContextBtn" style="display: none;">Сбросить</button>
+            </div>
+            <div class="attached-main" id="attachedMain">—</div>
+            <div class="attached-sub" id="attachedSub">—</div>
+          </div>
+
+          <div class="form-alert error" id="formErrorBox" role="alert"></div>
+
+          <form id="leadForm" novalidate>
+            <!-- Honeypot anti-spam -->
+            <input type="text" id="hpWebsite" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+            <div class="form-group">
+              <label class="form-label" for="clientName">Ваше имя <span>*</span></label>
+              <input
+                type="text"
+                id="clientName"
+                class="form-input"
+                placeholder="Например, Алексей"
+                autocomplete="name"
+                minlength="2"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Способ связи (обязательно телефон или Telegram) <span>*</span></label>
+              <div class="contact-switcher" role="group" aria-label="Выбор способа связи">
+                <button class="contact-mode-btn active" type="button" id="modePhoneBtn" data-mode="phone">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                  </svg>
+                  <span>Телефон</span>
+                </button>
+                <button class="contact-mode-btn" type="button" id="modeTgBtn" data-mode="telegram">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  </svg>
+                  <span>Telegram @</span>
+                </button>
+              </div>
+
+              <div id="phoneFieldWrap">
+                <input
+                  type="tel"
+                  inputmode="tel"
+                  id="clientPhone"
+                  class="form-input"
+                  placeholder="8 (999) 123-45-67"
+                  autocomplete="tel"
+                />
+                <div class="form-hint">Формат РФ: 8 (999) 123-45-67 · при вставке +7 заменяется на 8</div>
+              </div>
+
+              <div id="tgFieldWrap" style="display: none;">
+                <input
+                  type="text"
+                  id="clientTelegram"
+                  class="form-input"
+                  placeholder="@username"
+                  autocomplete="off"
+                />
+                <div class="form-hint">Минимум 4 символа · символ @ подставится автоматически</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="clientComment">Комментарий (необязательно)</label>
+              <textarea
+                id="clientComment"
+                class="form-textarea"
+                placeholder="Пожелания по пробегу, комплектации, оценке аукциона или доставке в ваш город..."
+              ></textarea>
+            </div>
+
+            <!-- Interactive Swipe Anti-Spam -->
+            <div class="swipe-captcha" id="swipeCaptcha">
+              <div class="swipe-fill" id="swipeFill"></div>
+              <div class="swipe-label" id="swipeLabel">Проведите вправо для защиты от спама →</div>
+              <div class="swipe-thumb" id="swipeThumb" aria-hidden="true">
+                <svg id="swipeThumbIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+              <input
+                type="range"
+                id="swipeRange"
+                class="swipe-range-input"
+                min="0"
+                max="100"
+                value="0"
+                aria-label="Проведите вправо для подтверждения, что вы не робот"
+              />
+            </div>
+
+            <!-- 152-FZ Consent Checkbox -->
+            <label class="consent-row" id="consentRow" for="consent152">
+              <input type="checkbox" id="consent152" required />
+              <span class="consent-text">Согласен на обработку персональных данных в соответствии с 152-ФЗ</span>
+            </label>
+
+            <button class="btn-primary" type="submit" id="submitLeadBtn" disabled>
+              <span class="spinner" id="submitLeadSpinner" style="display: none;" aria-hidden="true"></span>
+              <svg id="submitLeadIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span id="submitLeadBtnText">Отправить заявку в Telegram</span>
+            </button>
+            <div class="cooldown-note" id="cooldownNote"></div>
+          </form>
+        </div>
+
+        <!-- Success State -->
+        <div class="success-screen" id="successScreen">
+          <div class="success-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h3 class="success-title">Заявка отправлена!</h3>
+          <p class="success-desc" id="successDesc">
+            Спасибо! Мы получили ваш запрос и свяжемся с вами в ближайшее время с подборкой вариантов.
+          </p>
+          <button class="btn-secondary" type="button" id="newRequestBtn" style="max-width: 280px; margin: 0 auto;">
+            Отправить ещё одну заявку
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div id="footerCompanyLine">VL Auto Import · Прямые поставки из Японии, Кореи и Китая</div>
+      <div>Расчёт носит справочный характер. Финальная стоимость фиксируется в договоре.</div>
+    </footer>
+  </div>
+
+  <!-- =======================================================================
+       SIDE DRAWER (РАЗДЕЛЬНАЯ НАВИГАЦИЯ С КНОПКОЙ «← НАЗАД»)
+       ======================================================================= -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="companyDrawer" aria-hidden="true" aria-label="Меню компании">
+    <div class="drawer-head">
+      <!-- Header state 1: Root menu -->
+      <div class="brand" id="drawerRootHead">
+        <div class="brand-logo" id="drawerLogoBox" style="width: 36px; height: 36px; border-radius: 10px;"></div>
+        <div class="brand-text">
+          <div class="brand-name" id="drawerCompanyName" style="font-size: 15px;">VL Auto Import</div>
+          <div class="since-badge" id="drawerSinceBadge" style="font-size: 10px;">Работаем с 2018 года</div>
+        </div>
+      </div>
+
+      <!-- Header state 2: Sub-section with Back button -->
+      <button class="drawer-back-btn" id="drawerBackBtn" type="button" style="display: none;">
+        <span>← Назад</span>
+      </button>
+      <div class="drawer-sub-title" id="drawerSubTitle" style="display: none;"></div>
+
+      <button class="drawer-close" id="closeDrawerBtn" type="button" aria-label="Закрыть меню">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- ROOT MENU LIST -->
+      <div class="drawer-view active" id="drawerViewMenu">
+        <div class="drawer-nav-list">
+          <button class="drawer-nav-item" type="button" data-drawer-target="about" data-drawer-title="О компании">
+            <span class="drawer-nav-left">
+              <span class="drawer-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+              </span>
+              <span>
+                <div class="drawer-nav-title">О компании</div>
+                <div class="drawer-nav-sub" id="navAboutSub">Опыт, цифры и гарантии</div>
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="drawer-nav-item" type="button" data-drawer-target="reviews" data-drawer-title="Отзывы клиентов">
+            <span class="drawer-nav-left">
+              <span class="drawer-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+              <span>
+                <div class="drawer-nav-title">Отзывы клиентов</div>
+                <div class="drawer-nav-sub">Реальные истории покупок</div>
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="drawer-nav-item" type="button" data-drawer-target="gallery" data-drawer-title="Наши выдачи">
+            <span class="drawer-nav-left">
+              <span class="drawer-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </span>
+              <span>
+                <div class="drawer-nav-title">Наши выдачи</div>
+                <div class="drawer-nav-sub">Привезённые авто и офис</div>
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="drawer-nav-item" type="button" data-drawer-target="stages" data-drawer-title="Этапы пригона">
+            <span class="drawer-nav-left">
+              <span class="drawer-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </span>
+              <span>
+                <div class="drawer-nav-title">Этапы пригона</div>
+                <div class="drawer-nav-sub">5 понятных шагов под ключ</div>
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="drawer-nav-item" type="button" data-drawer-target="contacts" data-drawer-title="Адрес и контакты">
+            <span class="drawer-nav-left">
+              <span class="drawer-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <span>
+                <div class="drawer-nav-title">Адрес и контакты</div>
+                <div class="drawer-nav-sub">Офис, телефон, 2ГИС и Яндекс</div>
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 1: О КОМПАНИИ -->
+      <div class="drawer-view" id="drawerViewAbout">
+        <div class="since-badge" id="aboutSinceBadge" style="margin-bottom: 12px; font-size: 11.5px; padding: 4px 10px;">Работаем с 2018 года</div>
+        <p class="drawer-desc" id="drawerCompanyDesc"></p>
+        <div class="stats-grid" id="drawerStatsGrid"></div>
+      </div>
+
+      <!-- SUB-VIEW 2: ОТЗЫВЫ КЛИЕНТОВ -->
+      <div class="drawer-view" id="drawerViewReviews">
+        <div class="reviews-list" id="drawerReviewsList"></div>
+      </div>
+
+      <!-- SUB-VIEW 3: НАШИ ВЫДАЧИ -->
+      <div class="drawer-view" id="drawerViewGallery">
+        <div class="gallery-grid" id="drawerGalleryGrid"></div>
+      </div>
+
+      <!-- SUB-VIEW 4: ЭТАПЫ ПРИГОНА -->
+      <div class="drawer-view" id="drawerViewStages">
+        <ol class="stages-list">
+          <li class="stage-item">
+            <span class="stage-num">1</span>
+            <div>
+              <div class="stage-title">Заявка и договор</div>
+              <div class="stage-desc">Фиксируем бюджет, требования и прозрачную смету в официальном договоре.</div>
+            </div>
+          </li>
+          <li class="stage-item">
+            <span class="stage-num">2</span>
+            <div>
+              <div class="stage-title">Подбор и проверка лотов</div>
+              <div class="stage-desc">Переводим аукционные листы, проверяем историю пробега и реальное состояние.</div>
+            </div>
+          </li>
+          <li class="stage-item">
+            <span class="stage-num">3</span>
+            <div>
+              <div class="stage-title">Выкуп и фрахт во Владивосток</div>
+              <div class="stage-desc">Оплата по инвойсу через банк, фотоопись в порту и доставка паромом.</div>
+            </div>
+          </li>
+          <li class="stage-item">
+            <span class="stage-num">4</span>
+            <div>
+              <div class="stage-title">Таможня, СБКТС и ЭПТС</div>
+              <div class="stage-desc">Полная растаможка на вас по льготному утильсбору и оформление документов.</div>
+            </div>
+          </li>
+          <li class="stage-item">
+            <span class="stage-num">5</span>
+            <div>
+              <div class="stage-title">Выдача или отправка по РФ</div>
+              <div class="stage-desc">Передача авто во Владивостоке или страхуемая отправка автовозом в ваш город.</div>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- SUB-VIEW 5: АДРЕС И КОНТАКТЫ -->
+      <div class="drawer-view" id="drawerViewContacts">
+        <div class="contact-info-list">
+          <div class="contact-info-card">
+            <div class="contact-info-label">Адрес офиса</div>
+            <div class="contact-info-val" id="contactAddressVal"></div>
+          </div>
+          <div class="contact-info-card">
+            <div class="contact-info-label">График работы</div>
+            <div class="contact-info-val" id="contactHoursVal"></div>
+          </div>
+          <div class="contact-info-card">
+            <div class="contact-info-label">Телефон</div>
+            <a class="contact-info-val" id="contactPhoneLink" href="#"></a>
+          </div>
+          <div class="contact-info-card">
+            <div class="contact-info-label">Telegram-канал</div>
+            <a class="contact-info-val" id="contactTgLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </div>
+
+        <div class="maps-btn-stack">
+          <a class="btn-map gis" id="open2GisBtn" href="#" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Открыть в 2ГИС</span>
+          </a>
+          <a class="btn-map yandex" id="openYandexMapsBtn" href="#" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            <span>Открыть в Яндекс Картах</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button class="btn-secondary" type="button" id="openBugModalBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>Сообщить об ошибке</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- =======================================================================
+       BUG REPORT MODAL
+       ======================================================================= -->
+  <div class="modal-backdrop" id="bugModalBackdrop" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="bugModalTitle">
+      <div class="modal-head">
+        <h3 class="modal-title" id="bugModalTitle">Сообщить об ошибке</h3>
+        <button class="drawer-close" id="closeBugModalBtn" type="button" aria-label="Закрыть окно">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="form-alert error" id="bugErrorBox" role="alert"></div>
+      <div id="bugSuccessBox" style="display:none; text-align:center; padding: 14px 4px;">
+        <div class="success-icon" style="width:50px; height:50px; margin-bottom:10px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div style="font-weight:700; font-size:15px; margin-bottom:4px;">Спасибо! Сообщение отправлено</div>
+        <div style="font-size:12.5px; color: var(--text-muted); margin-bottom:14px;">Мы оперативно проверим и исправим проблему.</div>
+        <button class="btn-secondary" type="button" id="bugDoneBtn">Закрыть</button>
+      </div>
+      <form id="bugForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="bugDescription">Опишите проблему <span>*</span></label>
+          <textarea id="bugDescription" class="form-textarea" placeholder="Например: не нажимается кнопка или некорректная цена..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="bugContact">Контакт для связи (необязательно)</label>
+          <input type="text" id="bugContact" class="form-input" placeholder="Телефон или @username" />
+        </div>
+        <button class="btn-primary" type="submit" id="submitBugBtn">
+          <span class="spinner" id="submitBugSpinner" style="display: none;" aria-hidden="true"></span>
+          <span id="submitBugBtnText">Отправить отчёт</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- БАЗА АВТОМОБИЛЕЙ (69 МОДЕЛЕЙ) -->
+  <script src="cars-data.js"></script>
+
+  <script>
+    // =========================================================================
+    // КОНФИГУРАЦИЯ КЛИЕНТА И TELEGRAM-БОТОВ (v2.1)
+    // =========================================================================
+    const CLIENT_CONFIG = {
+      companyName: 'VL Auto Import',
+      sinceYear: '2018',
+      logoUrl: '', // Путь к логотипу (например, 'logo.png') или пусто для SVG
+      enableSnow: true, // Лёгкий фоновый снег на canvas
+
+      // Ключи Telegram для заявок клиентов (рабочие ключи сохранены)
+      leadsBotToken: '8554929272:AAEHHh9AfhJm5U3laCnpJNdlg2kmxY872Js',
+      leadsChatId: '9245137255',
+
+      // Ключи Telegram для кнопки «Сообщить об ошибке» (если пусто — фоллбэк на leads)
+      supportBotToken: '8554929272:AAEHHh9AfhJm5U3laCnpJNdlg2kmxY872Js',
+      supportChatId: '9245137255',
+
+      // Контакты и адрес офиса
+      address: 'г. Владивосток, пр-т 100-летия Владивостока, 57, офис 304',
+      workHours: 'Пн–Сб: 10:00 – 19:00 (Вс — по записи)',
+      phone: '+7 (423) 200-45-67',
+      telegramChannel: '@vl_auto_import',
+
+      companyDescription:
+        'Прямой пригон проверенных автомобилей с аукционов Японии, площадок Кореи и Китая во Владивосток. Работаем по официальному договору с полной прозрачностью расходов и фотоотчётами на каждом этапе.',
+      stats: [
+        { value: '1 450+', label: 'выданных авто' },
+        { value: 'С 2018 г.', label: 'опыт на рынке' },
+        { value: '3–5 нед.', label: 'средний срок' },
+        { value: '100%', label: 'честный пробег' }
+      ],
+      reviews: [
+        {
+          author: 'Дмитрий К.',
+          city: 'Новосибирск',
+          car: 'Honda Freed Hybrid 2021',
+          rating: 5,
+          text: 'Подобрали вариант с оценкой 4.5 балла и пробегом 34 тыс. км. Итоговая сумма совпала со сметой до копейки, автовоз пришёл точно в срок.'
+        },
+        {
+          author: 'Елена С.',
+          city: 'Владивосток',
+          car: 'Toyota Roomy 2022',
+          rating: 5,
+          text: 'Забирали машину прямо во Владивостоке — чистая, с готовым ЭПТС и комплектом ключей. Менеджер был на связи даже в выходные.'
+        },
+        {
+          author: 'Артём В.',
+          city: 'Екатеринбург',
+          car: 'Kia K5 2.0 2021 (Корея)',
+          rating: 5,
+          text: 'Перед покупкой прислали детальный видеообзор с толщиномером из Кореи. Машина в родной краске, экономия относительно рынка около 380 тыс. ₽.'
+        }
+      ],
+      galleryCards: [
+        { title: 'Фото выдачи #1', subtitle: 'Honda Vezel e:HEV · Владивосток', imageUrl: '', bodyType: 'Кроссовер' },
+        { title: 'Фото выдачи #2', subtitle: 'Toyota Corolla E210 · Погрузка', imageUrl: '', bodyType: 'Седан' },
+        { title: 'Фото выдачи #3', subtitle: 'Honda Freed · Выдача клиенту', imageUrl: '', bodyType: 'Минивэн' },
+        { title: 'Фото офиса #4', subtitle: 'Стоянка осмотра · Владивосток', imageUrl: '', bodyType: 'Хэтчбек' }
+      ]
+    };
+
+    const COMPANY_NAME = CLIENT_CONFIG.companyName;
+    const CARS_DB = Array.isArray(window.CARS_DB) ? window.CARS_DB : [];
+
+    // =========================================================================
+    // ВСТРОЕННАЯ INLINE SVG-ГРАФИКА (СИЛУЭТЫ КУЗОВОВ И 12 ЭМБЛЕМ МАРОК)
+    // =========================================================================
+    const BODY_SVGS = {
+      'Кей-кар': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="61" rx="64" ry="4" fill="rgba(245,158,11,0.12)"/>
+          <path d="M38 54h-6c-2.5 0-4-1.8-4-4V34c0-2 1.2-3.5 3-4.2l11-4 6-13c1.5-3.2 4.4-5 8-5h64c4 0 7 2.8 7.6 6.8l3.4 20.4c1.2 1 2 2.4 2 4.2V50c0 2.2-1.8 4-4 4h-7" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M57 13h58l3 15H49l8-15z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="86" y1="13" x2="86" y2="28" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="64" y1="54" x2="112" y2="54" stroke="#E2E8F0" stroke-width="2.2"/>
+          <path d="M31 37h7" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="52" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="52" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="124" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="124" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+        </svg>`,
+      'Хэтчбек': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="61" rx="68" ry="4" fill="rgba(245,158,11,0.12)"/>
+          <path d="M34 54h-8c-2.5 0-4-1.8-4-4v-9c0-3 1.8-5.4 4.8-6.4l20-6.6 15-12c3.5-2.8 7.8-4 12.5-4h45c6 0 10.8 3.2 14 8.5l8 13.5 5 2.5c2.2 1.1 3.7 3.3 3.7 5.8V50c0 2.2-1.8 4-4 4h-7" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M62 28l13-10.5h41c3.5 0 6.5 1.8 8.5 4.8L130 30H62v-2z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="96" y1="17.5" x2="94" y2="30" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="60" y1="54" x2="118" y2="54" stroke="#E2E8F0" stroke-width="2.2"/>
+          <path d="M25 40h10" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="48" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="48" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="130" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="130" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+        </svg>`,
+      'Седан': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="61" rx="74" ry="4" fill="rgba(245,158,11,0.12)"/>
+          <path d="M30 54H19c-2.5 0-4-1.6-4-4v-7.5c0-3 2-5.4 5-6.2l26-6.3 18-13c3.8-2.6 8.2-4 13-4h34c6 0 11.4 2.6 15 7.2l11 11.8 20 3.8c3.6.7 6 3.5 6 7V50c0 2.2-1.8 4-4 4h-10" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M56 30l17-12h34c4 0 7.6 1.8 10 5l6 7H56z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="92" y1="18" x2="90" y2="30" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="56" y1="54" x2="124" y2="54" stroke="#E2E8F0" stroke-width="2.2"/>
+          <path d="M18 41h11" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="44" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="44" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="136" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="136" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+        </svg>`,
+      'Универсал': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="61" rx="74" ry="4" fill="rgba(245,158,11,0.12)"/>
+          <path d="M30 54H19c-2.5 0-4-1.6-4-4v-7.5c0-3 2-5.4 5-6.2l25-6.3 17-13c3.5-2.6 7.8-4 12.5-4h65c5.2 0 9.4 3.2 11 8.2l5.5 14.8 4 3c1.8 1.4 3 3.5 3 5.8V50c0 2.2-1.8 4-4 4h-10" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M54 30l16-12h66c3 0 5.4 1.8 6.4 4.6l3 7.4H54z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="90" y1="18" x2="88" y2="30" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="120" y1="18" x2="122" y2="30" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="56" y1="54" x2="124" y2="54" stroke="#E2E8F0" stroke-width="2.2"/>
+          <path d="M18 41h11" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="44" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="44" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="136" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="136" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+        </svg>`,
+      'Кроссовер': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="63" rx="72" ry="4" fill="rgba(245,158,11,0.14)"/>
+          <path d="M30 52h-8c-2.5 0-4-1.8-4-4V35c0-3 2-5.5 5-6.2l22-5.3 16-12.5c3.2-2.4 7-3.5 11.5-3.5h56c5.8 0 10.6 3.4 13 8.8l7.5 15.2 4.5 2.5c2.2 1.2 3.5 3.4 3.5 6V48c0 2.2-1.8 4-4 4h-9" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M55 25l14-12h54c3.6 0 6.8 2 8.4 5.2l4.6 8.8H55v-2z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="94" y1="13" x2="92" y2="27" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="60" y1="52" x2="120" y2="52" stroke="#E2E8F0" stroke-width="2.4"/>
+          <path d="M21 36h11" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="46" cy="52" r="11" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.3"/>
+          <circle cx="46" cy="52" r="4.8" stroke="#F59E0B" stroke-width="1.6"/>
+          <circle cx="134" cy="52" r="11" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.3"/>
+          <circle cx="134" cy="52" r="4.8" stroke="#F59E0B" stroke-width="1.6"/>
+        </svg>`,
+      'Минивэн': `
+        <svg viewBox="0 0 180 72" fill="none" aria-hidden="true">
+          <ellipse cx="90" cy="61" rx="74" ry="4" fill="rgba(245,158,11,0.12)"/>
+          <path d="M32 54h-9c-2.5 0-4-1.8-4-4V36c0-2.6 1.5-5 4-6.2l14-6.8 11-12.2c2.5-2.6 6-4.3 9.8-4.3h84c4.8 0 8.8 3.4 9.6 8.2l3.6 22.8c1 1.2 1.5 2.7 1.5 4.5V50c0 2.2-1.8 4-4 4h-9" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(20,25,35,0.9)"/>
+          <path d="M46 27l10-14.5h82c2.8 0 5.2 2 5.7 4.8L146 28H46v-1z" fill="rgba(245,158,11,0.16)" stroke="#94A3B8" stroke-width="1.4" stroke-linejoin="round"/>
+          <line x1="78" y1="12.5" x2="77" y2="28" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="112" y1="12.5" x2="112" y2="28" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="58" y1="54" x2="122" y2="54" stroke="#E2E8F0" stroke-width="2.2"/>
+          <path d="M22 39h9" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="46" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="46" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="134" cy="54" r="9.5" fill="#0B0E14" stroke="#E2E8F0" stroke-width="2.2"/>
+          <circle cx="134" cy="54" r="4" stroke="#F59E0B" stroke-width="1.5"/>
+        </svg>`
+    };
+
+    const BRAND_SVGS = {
+      Toyota: `<svg viewBox="0 0 48 32" fill="none"><ellipse cx="24" cy="16" rx="20" ry="12.5" stroke="currentColor" stroke-width="2.1"/><ellipse cx="24" cy="16" rx="5.5" ry="11.5" stroke="currentColor" stroke-width="1.9"/><ellipse cx="24" cy="12" rx="14.5" ry="4.5" stroke="currentColor" stroke-width="1.9"/></svg>`,
+      Honda: `<svg viewBox="0 0 48 32" fill="none"><path d="M12 5h24c2 0 3.2 1.4 3 3.4l-2 16c-.3 2-1.8 3.1-3.8 3.1H14.8c-2 0-3.5-1.1-3.8-3.1l-2-16C8.8 6.4 10 5 12 5z" stroke="currentColor" stroke-width="2"/><path d="M16 9l2 14m14-14l-2 14M17.5 16.5h13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      Nissan: `<svg viewBox="0 0 48 32" fill="none"><path d="M12 10a13 13 0 0 1 24 0M36 22a13 13 0 0 1-24 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="6" y1="16" x2="42" y2="16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+      Suzuki: `<svg viewBox="0 0 48 32" fill="none"><path d="M14 11l11-7 10 6-12 7 12 6-11 6-10-6 12-7-12-5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+      Daihatsu: `<svg viewBox="0 0 48 32" fill="none"><path d="M10 10h16c7 0 12 2.8 12 6.5S33 23 26 23H10l5-6.5L10 10z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 16.5h14" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      Mazda: `<svg viewBox="0 0 48 32" fill="none"><ellipse cx="24" cy="16" rx="19" ry="12" stroke="currentColor" stroke-width="2.1"/><path d="M8 12c5 1 11 4 16 11 5-7 11-10 16-11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      Subaru: `<svg viewBox="0 0 48 32" fill="none"><ellipse cx="24" cy="16" rx="20" ry="12" stroke="currentColor" stroke-width="2"/><path d="M15 16l2.5-5 2.5 5-2.5 5-2.5-5z" fill="currentColor"/><circle cx="27" cy="12" r="1.7" fill="currentColor"/><circle cx="33" cy="13.5" r="1.5" fill="currentColor"/><circle cx="26" cy="19.5" r="1.5" fill="currentColor"/><circle cx="32" cy="19" r="1.4" fill="currentColor"/><circle cx="36" cy="16.5" r="1.3" fill="currentColor"/></svg>`,
+      Mitsubishi: `<svg viewBox="0 0 48 32" fill="none"><polygon points="24,4 29,14 24,19 19,14" stroke="currentColor" stroke-width="1.9" fill="rgba(245,158,11,0.18)"/><polygon points="24,19 19,28 10,28 15,19" stroke="currentColor" stroke-width="1.9" fill="rgba(245,158,11,0.18)"/><polygon points="24,19 33,19 38,28 29,28" stroke="currentColor" stroke-width="1.9" fill="rgba(245,158,11,0.18)"/></svg>`,
+      Kia: `<svg viewBox="0 0 48 32" fill="none"><path d="M8 22V10m0 6l9-6m-6 4l6 8M23 10v12m5 0l6-12 6 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      Hyundai: `<svg viewBox="0 0 48 32" fill="none"><ellipse cx="24" cy="16" rx="20" ry="11.5" stroke="currentColor" stroke-width="2"/><path d="M15 22l5-12m13 0l-5 12M18 17c3.5-2.2 8.5-2.2 12-4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+      Geely: `<svg viewBox="0 0 48 32" fill="none"><path d="M12 6h24v12c0 6-6 9.5-12 11-6-1.5-12-5-12-11V6z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><line x1="24" y1="6" x2="24" y2="28" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="14" x2="36" y2="14" stroke="currentColor" stroke-width="1.5"/><line x1="13" y1="21" x2="35" y2="21" stroke="currentColor" stroke-width="1.5"/></svg>`,
+      Changan: `<svg viewBox="0 0 48 32" fill="none"><path d="M10 6l14 21L38 6h-6.5L24 18.5 16.5 6H10z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 6l3 4.5L27 6" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    };
+
+    const BRAND_LIST = ['Toyota', 'Honda', 'Nissan', 'Suzuki', 'Daihatsu', 'Mazda', 'Subaru', 'Mitsubishi', 'Kia', 'Hyundai', 'Geely', 'Changan'];
+
+    const COLOR_OPTIONS = [
+      { id: 'Любой', label: 'Любой', bg: 'conic-gradient(#F59E0B, #F8FAFC, #64748B, #2563EB, #DC2626, #F59E0B)' },
+      { id: 'Белый', label: 'Белый', bg: '#F8FAFC' },
+      { id: 'Чёрный', label: 'Чёрный', bg: '#111827' },
+      { id: 'Серебристый', label: 'Серебро', bg: '#CBD5E1' },
+      { id: 'Серый', label: 'Серый', bg: '#64748B' },
+      { id: 'Синий', label: 'Синий', bg: '#2563EB' },
+      { id: 'Красный', label: 'Красный', bg: '#DC2626' }
+    ];
+
+    // =========================================================================
+    // КОНФИГУРАЦИЯ КАЛЬКУЛЯТОРА И КУРСОВ ЦБ РФ
+    // =========================================================================
+    const BROKER_AND_DOCS_RUB = 85000;
+    const COMPANY_COMMISSION_RUB = 50000;
+    const COOLDOWN_SECONDS = 45;
+    const COOLDOWN_STORAGE_KEY = 'vl_auto_last_submit_ts';
+
+    const FALLBACK_RATES = {
+      JPY: 0.625,
+      KRW: 0.068,
+      CNY: 13.20,
+      EUR: 102.00
+    };
+
+    const COUNTRIES = {
+      JP: {
+        name: 'Япония', genitive: 'Японии', flag: '🇯🇵', currency: 'JPY', symbol: '¥',
+        rateUnit: 100, rateLabel: '100 ¥', freightRub: 140000,
+        min: 300000, max: 6000000, step: 50000, defaultPrice: 1500000,
+        presets: [
+          { value: 800000, label: '800 тыс ¥' },
+          { value: 1500000, label: '1.5 млн ¥' },
+          { value: 2500000, label: '2.5 млн ¥' },
+          { value: 4000000, label: '4 млн ¥' }
+        ]
+      },
+      KR: {
+        name: 'Корея', genitive: 'Кореи', flag: '🇰🇷', currency: 'KRW', symbol: '₩',
+        rateUnit: 1000, rateLabel: '1 000 ₩', freightRub: 160000,
+        min: 8000000, max: 80000000, step: 500000, defaultPrice: 25000000,
+        presets: [
+          { value: 15000000, label: '15 млн ₩' },
+          { value: 25000000, label: '25 млн ₩' },
+          { value: 35000000, label: '35 млн ₩' },
+          { value: 50000000, label: '50 млн ₩' }
+        ]
+      },
+      CN: {
+        name: 'Китай', genitive: 'Китая', flag: '🇨🇳', currency: 'CNY', symbol: '¥',
+        rateUnit: 1, rateLabel: '1 ¥', freightRub: 180000,
+        min: 50000, max: 400000, step: 5000, defaultPrice: 150000,
+        presets: [
+          { value: 90000, label: '90 тыс ¥' },
+          { value: 150000, label: '150 тыс ¥' },
+          { value: 220000, label: '220 тыс ¥' },
+          { value: 300000, label: '300 тыс ¥' }
+        ]
+      }
+    };
+
+    const AGE_LABELS = {
+      under3: 'До 3 лет',
+      '3to5': '3–5 лет (проходной)',
+      over5: 'Старше 5 лет'
+    };
+
+    // =========================================================================
+    // СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    const state = {
+      activeTab: 'budget',
+      rates: { ...FALLBACK_RATES },
+      ratesLive: false,
+      ratesDate: '',
+      // Tab 1
+      budget: 1500000,
+      bodyFilter: 'Все',
+      // Tab 2
+      specBrand: null,
+      specModelId: null,
+      specGenCode: null,
+      specColor: 'Любой',
+      specBudget: 1500000,
+      // Tab 3
+      country: 'JP',
+      price: COUNTRIES.JP.defaultPrice,
+      age: '3to5',
+      engine: 1500,
+      lastCalc: null,
+      // Lead form
+      contactMode: 'phone',
+      swipeVerified: false,
+      isSubmitting: false,
+      cooldownTimer: null,
+      leadContext: { type: 'budget_overview' }
+    };
+
+    // =========================================================================
+    // УТИЛИТЫ
+    // =========================================================================
+    const nfInt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+    const nf2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function fmtRub(value) {
+      return nfInt.format(Math.round(value)) + ' ₽';
+    }
+
+    function fmtInt(value) {
+      return nfInt.format(Math.round(value));
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function setSliderProgress(slider) {
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const val = Number(slider.value);
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      slider.style.setProperty('--progress', Math.max(0, Math.min(100, pct)) + '%');
+    }
+
+    function getBodySvg(bodyType) {
+      return BODY_SVGS[bodyType] || BODY_SVGS['Хэтчбек'];
+    }
+
+    function getSpecificModelsByBrand(brand) {
+      return CARS_DB.filter((m) => m.brand === brand && !m.hideInSpecific);
+    }
+
+    function getAllSpecificModels() {
+      return CARS_DB.filter((m) => !m.hideInSpecific);
+    }
+
+    // =========================================================================
+    // TELEGRAM MINI APP ИНТЕГРАЦИЯ (БЕЗОПАСНАЯ ДЛЯ ОБЫЧНОГО БРАУЗЕРА)
+    // =========================================================================
+    function initTelegramMiniApp() {
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg) return;
+
+        const isInsideTelegram = Boolean(
+          (tg.initData && tg.initData.length > 0) ||
+          (tg.platform && tg.platform !== 'unknown')
+        );
+        if (!isInsideTelegram) return;
+
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0B0E14');
+        if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0B0E14');
+
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user) {
+          const nameInput = document.getElementById('clientName');
+          if (user.first_name && nameInput && !nameInput.value.trim()) {
+            nameInput.value = user.first_name;
+          }
+          if (user.username) {
+            const tgInput = document.getElementById('clientTelegram');
+            if (tgInput && !tgInput.value.trim()) {
+              tgInput.value = '@' + String(user.username).replace(/^@/, '');
+            }
+            const phoneInput = document.getElementById('clientPhone');
+            if (phoneInput && !phoneInput.value.trim()) {
+              setContactMode('telegram');
+            }
+          }
+        }
+      } catch (err) {
+        // В обычном браузере молча игнорируем
+      }
+    }
+
+    // =========================================================================
+    // ЛЁГКИЙ ФОНОВЫЙ СНЕГ НА CANVAS (CLIENT_CONFIG.enableSnow)
+    // =========================================================================
+    function initSnowEffect() {
+      const canvas = document.getElementById('snowCanvas');
+      if (!canvas || !CLIENT_CONFIG.enableSnow) {
+        if (canvas) canvas.style.display = 'none';
+        return;
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      canvas.style.display = 'block';
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      const FLAKE_COUNT = 30;
+      const flakes = [];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      for (let i = 0; i < FLAKE_COUNT; i++) {
+        flakes.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.1 + Math.random() * 1.9,
+          vy: 0.35 + Math.random() * 0.65,
+          drift: (Math.random() - 0.5) * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.16 + Math.random() * 0.26
+        });
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += 0.012;
+          f.y += f.vy;
+          f.x += f.drift + Math.sin(f.phase) * 0.28;
+
+          if (f.y > height + 6) {
+            f.y = -6;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -8) f.x = width + 8;
+          if (f.x > width + 8) f.x = -8;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(248, 250, 252, ${f.alpha.toFixed(2)})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // БРЕНДИНГ И РАЗДЕЛЬНОЕ БОКОВОЕ МЕНЮ ИЗ CLIENT_CONFIG
+    // =========================================================================
+    function renderLogoInto(containerEl) {
+      const fallbackSvg = `
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+          <circle cx="7" cy="17" r="2"/>
+          <path d="M9 17h6"/>
+          <circle cx="17" cy="17" r="2"/>
+        </svg>`;
+
+      if (CLIENT_CONFIG.logoUrl && CLIENT_CONFIG.logoUrl.trim()) {
+        containerEl.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = CLIENT_CONFIG.logoUrl.trim();
+        img.alt = CLIENT_CONFIG.companyName;
+        img.onerror = () => { containerEl.innerHTML = fallbackSvg; };
+        containerEl.appendChild(img);
+      } else {
+        containerEl.innerHTML = fallbackSvg;
+      }
+    }
+
+    function applyClientConfig() {
+      document.title = `${CLIENT_CONFIG.companyName} — Подбор и калькулятор пригона авто`;
+      document.getElementById('headerCompanyName').textContent = CLIENT_CONFIG.companyName;
+      document.getElementById('drawerCompanyName').textContent = CLIENT_CONFIG.companyName;
+      const sinceText = `Работаем с ${CLIENT_CONFIG.sinceYear} года`;
+      document.getElementById('headerSinceBadge').textContent = sinceText;
+      document.getElementById('drawerSinceBadge').textContent = sinceText;
+      document.getElementById('aboutSinceBadge').textContent = sinceText;
+      document.getElementById('navAboutSub').textContent = `${sinceText} · цифры и гарантии`;
+      document.getElementById('footerCompanyLine').textContent =
+        `${CLIENT_CONFIG.companyName} · Прямые поставки из Японии, Кореи и Китая`;
+
+      renderLogoInto(document.getElementById('headerLogoBox'));
+      renderLogoInto(document.getElementById('drawerLogoBox'));
+
+      // О компании
+      document.getElementById('drawerCompanyDesc').textContent = CLIENT_CONFIG.companyDescription;
+      document.getElementById('drawerStatsGrid').innerHTML = CLIENT_CONFIG.stats.map((s) => `
+        <div class="stat-box">
+          <div class="stat-num">${escapeHtml(s.value)}</div>
+          <div class="stat-lbl">${escapeHtml(s.label)}</div>
+        </div>
+      `).join('');
+
+      // Выдачи
+      const galleryGrid = document.getElementById('drawerGalleryGrid');
+      galleryGrid.innerHTML = '';
+      CLIENT_CONFIG.galleryCards.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'gallery-card';
+        const thumb = document.createElement('div');
+        thumb.className = 'gallery-thumb';
+
+        const placeholderHtml = `
+          <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;position:relative;">
+            <div style="width:82%;opacity:0.9;">${getBodySvg(item.bodyType || 'Кроссовер')}</div>
+            <span style="position:absolute;top:6px;right:6px;font-size:9px;font-weight:700;color:#F59E0B;background:rgba(11,14,20,0.8);border:1px solid rgba(245,158,11,0.35);padding:2px 6px;border-radius:999px;">SVG</span>
+          </div>`;
+
+        if (item.imageUrl && item.imageUrl.trim()) {
+          const img = document.createElement('img');
+          img.src = item.imageUrl.trim();
+          img.alt = item.title;
+          img.onerror = () => { thumb.innerHTML = placeholderHtml; };
+          thumb.appendChild(img);
+        } else {
+          thumb.innerHTML = placeholderHtml;
+        }
+
+        const cap = document.createElement('div');
+        cap.className = 'gallery-caption';
+        cap.innerHTML = `${escapeHtml(item.title)}<div class="gallery-sub">${escapeHtml(item.subtitle)}</div>`;
+        card.appendChild(thumb);
+        card.appendChild(cap);
+        galleryGrid.appendChild(card);
+      });
+
+      // Отзывы
+      document.getElementById('drawerReviewsList').innerHTML = CLIENT_CONFIG.reviews.map((r) => `
+        <article class="review-card">
+          <div class="review-top">
+            <div class="review-author">${escapeHtml(r.author)} · ${escapeHtml(r.city)}</div>
+            <div class="review-stars" aria-label="Оценка ${r.rating} из 5">${'★'.repeat(r.rating || 5)}</div>
+          </div>
+          <div class="review-car">${escapeHtml(r.car)}</div>
+          <p class="review-text">${escapeHtml(r.text)}</p>
+        </article>
+      `).join('');
+
+      // Адрес и контакты + ссылки 2ГИС и Яндекс Карт
+      const addr = CLIENT_CONFIG.address || 'г. Владивосток';
+      const encodedAddr = encodeURIComponent(addr);
+      document.getElementById('contactAddressVal').textContent = addr;
+      document.getElementById('contactHoursVal').textContent = CLIENT_CONFIG.workHours || 'Ежедневно 10:00–19:00';
+
+      const phoneLink = document.getElementById('contactPhoneLink');
+      phoneLink.textContent = CLIENT_CONFIG.phone || '';
+      phoneLink.href = 'tel:' + String(CLIENT_CONFIG.phone || '').replace(/[^\d+]/g, '');
+
+      const tgChannel = CLIENT_CONFIG.telegramChannel || '';
+      const tgHandle = tgChannel.replace(/^@/, '');
+      const tgLink = document.getElementById('contactTgLink');
+      tgLink.textContent = tgChannel;
+      tgLink.href = tgHandle ? `https://t.me/${tgHandle}` : '#';
+
+      document.getElementById('open2GisBtn').href = `https://2gis.ru/vladivostok/search/${encodedAddr}`;
+      document.getElementById('openYandexMapsBtn').href = `https://yandex.ru/maps/?text=${encodedAddr}`;
+    }
+
+    function showDrawerView(viewName, title) {
+      const views = {
+        menu: 'drawerViewMenu',
+        about: 'drawerViewAbout',
+        reviews: 'drawerViewReviews',
+        gallery: 'drawerViewGallery',
+        stages: 'drawerViewStages',
+        contacts: 'drawerViewContacts'
+      };
+      Object.keys(views).forEach((k) => {
+        const el = document.getElementById(views[k]);
+        if (el) el.classList.toggle('active', k === viewName);
+      });
+
+      const isRoot = viewName === 'menu';
+      document.getElementById('drawerRootHead').style.display = isRoot ? 'flex' : 'none';
+      document.getElementById('drawerBackBtn').style.display = isRoot ? 'none' : 'inline-flex';
+      const subTitle = document.getElementById('drawerSubTitle');
+      subTitle.style.display = isRoot ? 'none' : 'block';
+      subTitle.textContent = title || '';
+
+      const body = document.querySelector('#companyDrawer .drawer-body');
+      if (body) body.scrollTop = 0;
+    }
+
+    function openDrawer() {
+      showDrawerView('menu', '');
+      document.getElementById('drawerBackdrop').classList.add('open');
+      document.getElementById('companyDrawer').classList.add('open');
+      document.getElementById('companyDrawer').setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overlay-open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+      document.getElementById('companyDrawer').classList.remove('open');
+      document.getElementById('companyDrawer').setAttribute('aria-hidden', 'true');
+      if (!document.getElementById('bugModalBackdrop').classList.contains('open')) {
+        document.body.classList.remove('overlay-open');
+      }
+    }
+
+    function openBugModal() {
+      closeDrawer();
+      const backdrop = document.getElementById('bugModalBackdrop');
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overlay-open');
+      document.getElementById('bugForm').style.display = 'block';
+      document.getElementById('bugSuccessBox').style.display = 'none';
+      setAlert('bugErrorBox', '');
+      setTimeout(() => document.getElementById('bugDescription').focus(), 120);
+    }
+
+    function closeBugModal() {
+      const backdrop = document.getElementById('bugModalBackdrop');
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overlay-open');
+    }
+
+    // =========================================================================
+    // ЗАГРУЗКА КУРСОВ ВАЛЮТ ЦБ РФ
+    // =========================================================================
+    async function fetchCbrRates() {
+      const badgeText = document.getElementById('fxStatusText');
+      const badgeDot = document.getElementById('fxStatusDot');
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch('https://www.cbr-xml-daily.ru/daily_json.js', {
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const v = data && data.Valute;
+        if (!v || !v.JPY || !v.KRW || !v.CNY || !v.EUR) {
+          throw new Error('Invalid CBR payload');
+        }
+        state.rates.JPY = v.JPY.Value / v.JPY.Nominal;
+        state.rates.KRW = v.KRW.Value / v.KRW.Nominal;
+        state.rates.CNY = v.CNY.Value / v.CNY.Nominal;
+        state.rates.EUR = v.EUR.Value / v.EUR.Nominal;
+        state.ratesLive = true;
+        if (data.Date) {
+          const dt = new Date(data.Date);
+          if (!isNaN(dt.getTime())) {
+            state.ratesDate = dt.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+          }
+        }
+        badgeText.textContent = state.ratesDate ? `ЦБ ${state.ratesDate}` : 'ЦБ РФ';
+        badgeDot.classList.remove('fallback');
+      } catch (err) {
+        state.rates = { ...FALLBACK_RATES };
+        state.ratesLive = false;
+        badgeText.textContent = 'Резерв';
+        badgeDot.classList.add('fallback');
+      }
+      renderRatesStrip();
+      recalculate();
+    }
+
+    function renderRatesStrip() {
+      const cfg = COUNTRIES[state.country];
+      const unitRate = state.rates[cfg.currency] * cfg.rateUnit;
+      const eurRate = state.rates.EUR;
+      const sourceLabel = state.ratesLive
+        ? (state.ratesDate ? `ЦБ РФ на ${state.ratesDate}` : 'ЦБ РФ')
+        : 'ориентир (офлайн)';
+
+      document.getElementById('activeRateText').innerHTML =
+        `Курс (${sourceLabel}): <strong>${cfg.rateLabel} = ${nf2.format(unitRate)} ₽</strong>`;
+      document.getElementById('eurRateText').innerHTML =
+        `1 € = <strong>${nf2.format(eurRate)} ₽</strong>`;
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 1 — ПОДБОР ПО БЮДЖЕТУ (ИЗ window.CARS_DB)
+    // =========================================================================
+    function renderBudgetModels() {
+      const budget = state.budget;
+      const filter = state.bodyFilter;
+
+      document.getElementById('budgetValueLabel').textContent = fmtRub(budget);
+
+      document.querySelectorAll('#budgetPresets .preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.budget) === budget);
+      });
+
+      const filtered = CARS_DB
+        .filter((m) => m.priceMin <= budget && (filter === 'Все' || m.bodyType === filter))
+        .sort((a, b) => b.priceMin - a.priceMin);
+
+      document.getElementById('budgetCountBadge').textContent = `Найдено: ${filtered.length} авто`;
+
+      const grid = document.getElementById('modelsGrid');
+      const empty = document.getElementById('emptyModelsState');
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      filtered.forEach((model) => {
+        const card = document.createElement('article');
+        card.className = 'car-card';
+        card.innerHTML = `
+          <div>
+            <div class="car-visual">
+              <span class="car-visual-tag">${escapeHtml(model.bodyType)}</span>
+              <span class="car-country-badge">${model.flag} ${escapeHtml(model.country)}</span>
+              ${getBodySvg(model.bodyType)}
+            </div>
+            <div style="margin-top: 10px;">
+              <h3 class="car-name">${escapeHtml(model.name)}</h3>
+              <div class="car-price">${fmtRub(model.priceMin)} – ${fmtRub(model.priceMax)}</div>
+            </div>
+            <div class="car-specs">
+              <span class="spec-chip">${escapeHtml(model.engine)}</span>
+              <span class="spec-chip">${escapeHtml(model.years)} гг.</span>
+            </div>
+            <p class="car-feature">${escapeHtml(model.feature)}</p>
+          </div>
+          <button class="btn-secondary" type="button">
+            <span>Хочу такой — рассчитать</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        `;
+
+        card.querySelector('button').addEventListener('click', () => {
+          state.leadContext = {
+            type: 'budget_model',
+            model,
+            budget: state.budget
+          };
+          updateLeadContextUI();
+          scrollToLeadForm();
+        });
+
+        grid.appendChild(card);
+      });
+
+      if (state.leadContext.type === 'budget_overview') {
+        updateLeadContextUI();
+      }
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 2 — КОНКРЕТНОЕ АВТО (ИЗ window.CARS_DB + УМНЫЕ АЛЬТЕРНАТИВЫ)
+    // =========================================================================
+    function renderSpecificBrands() {
+      const grid = document.getElementById('specificBrandGrid');
+      grid.innerHTML = '';
+      BRAND_LIST.forEach((brand) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'brand-card' + (state.specBrand === brand ? ' active' : '');
+        btn.innerHTML = `
+          <span class="brand-emblem">${BRAND_SVGS[brand] || ''}</span>
+          <span class="brand-card-name">${escapeHtml(brand)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.specBrand = brand;
+          state.specModelId = null;
+          state.specGenCode = null;
+          renderSpecificBrands();
+          renderSpecificModels();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderSpecificModels() {
+      const stepModel = document.getElementById('specificStepModel');
+      const stepGen = document.getElementById('specificStepGen');
+      const stepOpts = document.getElementById('specificStepOptions');
+      const resultBox = document.getElementById('specificResultContainer');
+
+      if (!state.specBrand) {
+        stepModel.style.display = 'none';
+        stepGen.style.display = 'none';
+        stepOpts.style.display = 'none';
+        resultBox.innerHTML = '';
+        return;
+      }
+
+      stepModel.style.display = 'block';
+      document.getElementById('selectedBrandTitle').textContent = state.specBrand;
+
+      const models = getSpecificModelsByBrand(state.specBrand);
+      const grid = document.getElementById('specificModelGrid');
+      grid.innerHTML = '';
+
+      models.forEach((m) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'model-choice-btn' + (state.specModelId === m.id ? ' active' : '');
+        btn.textContent = m.shortName || m.name;
+        btn.addEventListener('click', () => {
+          state.specModelId = m.id;
+          state.specGenCode = m.generations[0] ? m.generations[0].code : null;
+          renderSpecificModels();
+          renderSpecificGenerations();
+        });
+        grid.appendChild(btn);
+      });
+
+      if (models.length === 1 && !state.specModelId) {
+        state.specModelId = models[0].id;
+        state.specGenCode = models[0].generations[0].code;
+        const firstBtn = grid.querySelector('.model-choice-btn');
+        if (firstBtn) firstBtn.classList.add('active');
+      }
+
+      renderSpecificGenerations();
+    }
+
+    function renderSpecificGenerations() {
+      const stepGen = document.getElementById('specificStepGen');
+      const stepOpts = document.getElementById('specificStepOptions');
+      const resultBox = document.getElementById('specificResultContainer');
+
+      const model = getAllSpecificModels().find((m) => m.id === state.specModelId);
+      if (!model) {
+        stepGen.style.display = 'none';
+        stepOpts.style.display = 'none';
+        resultBox.innerHTML = '';
+        return;
+      }
+
+      stepGen.style.display = 'block';
+      const grid = document.getElementById('specificGenGrid');
+      grid.innerHTML = '';
+
+      model.generations.forEach((gen) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'gen-card' + (state.specGenCode === gen.code ? ' active' : '');
+        card.innerHTML = `
+          <div class="gen-card-top">
+            <div>
+              <div class="gen-title">${escapeHtml(gen.label)}</div>
+              <div class="gen-meta">${escapeHtml(gen.bodyType)} · ${escapeHtml(gen.engine)}</div>
+            </div>
+            <div class="gen-svg-wrap">${getBodySvg(gen.bodyType)}</div>
+          </div>
+          <div class="gen-price">${fmtRub(gen.priceMin)} – ${fmtRub(gen.priceMax)}</div>
+        `;
+        card.addEventListener('click', () => {
+          state.specGenCode = gen.code;
+          renderSpecificGenerations();
+        });
+        grid.appendChild(card);
+      });
+
+      stepOpts.style.display = 'block';
+      renderSpecificResult();
+    }
+
+    function renderSpecificColors() {
+      const row = document.getElementById('specificColorRow');
+      row.innerHTML = '';
+      COLOR_OPTIONS.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-option' + (state.specColor === c.id ? ' active' : '');
+        btn.innerHTML = `
+          <span class="color-dot" style="background: ${c.bg};"></span>
+          <span class="color-name">${escapeHtml(c.label)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.specColor = c.id;
+          renderSpecificColors();
+          renderSpecificResult();
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    function findSmartAlternatives(targetModel, targetGen, clientBudget) {
+      const targetBody = targetGen.bodyType;
+      const targetMidYear = (targetGen.yearStart + targetGen.yearEnd) / 2;
+
+      const allModels = getAllSpecificModels();
+      let minBodyThreshold = Infinity;
+      let cheapestBodyCar = null;
+      const candidates = [];
+
+      allModels.forEach((m) => {
+        let bestGenForModel = null;
+        let bestYearDiff = Infinity;
+
+        m.generations.forEach((g) => {
+          if (g.bodyType !== targetBody) return;
+
+          if (g.priceMin < minBodyThreshold) {
+            minBodyThreshold = g.priceMin;
+            cheapestBodyCar = { model: m, gen: g };
+          }
+
+          if (m.id === targetModel.id && g.code === targetGen.code) return;
+
+          if (g.priceMin <= clientBudget) {
+            const gMidYear = (g.yearStart + g.yearEnd) / 2;
+            const diff = Math.abs(gMidYear - targetMidYear);
+            if (diff < bestYearDiff || (diff === bestYearDiff && g.priceMin > (bestGenForModel ? bestGenForModel.priceMin : 0))) {
+              bestYearDiff = diff;
+              bestGenForModel = g;
+            }
+          }
+        });
+
+        if (bestGenForModel) {
+          candidates.push({
+            model: m,
+            gen: bestGenForModel,
+            yearDiff: bestYearDiff
+          });
+        }
+      });
+
+      candidates.sort((a, b) => {
+        if (a.yearDiff !== b.yearDiff) return a.yearDiff - b.yearDiff;
+        return b.gen.priceMin - a.gen.priceMin;
+      });
+
+      return {
+        alternatives: candidates.slice(0, 2),
+        minBodyThreshold: isFinite(minBodyThreshold) ? minBodyThreshold : null,
+        cheapestBodyCar
+      };
+    }
+
+    function renderSpecificResult() {
+      const container = document.getElementById('specificResultContainer');
+      const model = getAllSpecificModels().find((m) => m.id === state.specModelId);
+      if (!model) {
+        container.innerHTML = '';
+        return;
+      }
+      const gen = model.generations.find((g) => g.code === state.specGenCode) || model.generations[0];
+      if (!gen) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const budget = Math.max(500000, Number(state.specBudget) || 500000);
+      document.getElementById('specificBudgetHint').textContent = fmtRub(budget);
+
+      if (budget >= gen.priceMin) {
+        const comfortNote = budget >= gen.priceMax
+          ? 'Ваш бюджет позволяет выбрать максимальную комплектацию с минимальным пробегом и оценкой 4.5–5 баллов.'
+          : 'Бюджет отлично подходит для подбора живого варианта с чистой историей и проверенным пробегом.';
+
+        container.innerHTML = `
+          <div class="match-box ok">
+            <div class="match-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+              <span>Можем привезти эту модель в ваш бюджет!</span>
+            </div>
+            <p class="match-desc">
+              <strong>${escapeHtml(model.brand)} ${escapeHtml(model.shortName || model.name)} · ${escapeHtml(gen.label)}</strong><br/>
+              Кузов: ${escapeHtml(gen.bodyType)} · Цвет: ${escapeHtml(state.specColor)} · Ориентир под ключ: <strong>${fmtRub(gen.priceMin)} – ${fmtRub(gen.priceMax)}</strong>.<br/>
+              ${comfortNote}
+            </p>
+            <button class="btn-primary" type="button" id="specificRequestBtn">
+              <span>Запросить варианты с аукционов</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        document.getElementById('specificRequestBtn').addEventListener('click', () => {
+          state.leadContext = {
+            type: 'specific_car',
+            brand: model.brand,
+            modelName: `${model.brand} ${model.shortName || model.name}`,
+            country: model.country,
+            flag: model.flag,
+            gen,
+            color: state.specColor,
+            budget
+          };
+          updateLeadContextUI();
+          scrollToLeadForm();
+        });
+      } else {
+        const deficit = gen.priceMin - budget;
+        const { alternatives, minBodyThreshold, cheapestBodyCar } = findSmartAlternatives(model, gen, budget);
+
+        let altHtml = '';
+        if (alternatives.length > 0) {
+          altHtml = `
+            <div class="alt-section-title">Умные альтернативы в кузове «${escapeHtml(gen.bodyType)}» в ваш бюджет:</div>
+            <div class="alt-grid" id="smartAltGrid"></div>
+          `;
+        } else {
+          const cheapestHint = cheapestBodyCar
+            ? ` Например, ${escapeHtml(cheapestBodyCar.model.brand)} ${escapeHtml(cheapestBodyCar.model.shortName || cheapestBodyCar.model.name)} (${escapeHtml(cheapestBodyCar.gen.years)} гг.).`
+            : '';
+          altHtml = `
+            <div class="alt-threshold-note" style="margin-top: 12px;">
+              В бюджете <strong>${fmtRub(budget)}</strong> в кузове <strong>«${escapeHtml(gen.bodyType)}»</strong> проходных вариантов сейчас нет.<br/>
+              Минимальный порог входа для кузова «${escapeHtml(gen.bodyType)}» под ключ во Владивостоке — <strong>от ${minBodyThreshold ? fmtRub(minBodyThreshold) : '500 000 ₽'}</strong>.${cheapestHint}
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <div class="match-box short">
+            <div class="match-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <span>Для этого поколения нужно от ${fmtRub(gen.priceMin)} (не хватает ~${fmtRub(deficit)})</span>
+            </div>
+            <p class="match-desc" style="margin-bottom: 10px;">
+              Выбрано: <strong>${escapeHtml(model.brand)} ${escapeHtml(model.shortName || model.name)} · ${escapeHtml(gen.label)}</strong> (${escapeHtml(gen.bodyType)}).
+              Ваш бюджет: <strong>${fmtRub(budget)}</strong>.
+            </p>
+            ${altHtml}
+          </div>
+        `;
+
+        if (alternatives.length > 0) {
+          const altGrid = document.getElementById('smartAltGrid');
+          alternatives.forEach(({ model: altM, gen: altG }) => {
+            const card = document.createElement('div');
+            card.className = 'alt-card';
+            card.innerHTML = `
+              <div>
+                <div class="car-visual" style="min-height: 66px; padding: 8px 8px 5px; margin-bottom: 8px;">
+                  <span class="car-visual-tag">${escapeHtml(altG.bodyType)}</span>
+                  <span class="car-country-badge">${altM.flag} ${escapeHtml(altM.country)}</span>
+                  ${getBodySvg(altG.bodyType)}
+                </div>
+                <div style="font-weight: 800; font-size: 14.5px; color: var(--text);">
+                  ${escapeHtml(altM.brand)} ${escapeHtml(altM.shortName || altM.name)}
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                  ${escapeHtml(altG.label)} · ${escapeHtml(altG.engine)}
+                </div>
+                <div style="font-size: 14px; font-weight: 800; color: var(--accent); margin-top: 5px; font-variant-numeric: tabular-nums;">
+                  ${fmtRub(altG.priceMin)} – ${fmtRub(altG.priceMax)}
+                </div>
+              </div>
+              <button class="btn-secondary" type="button">Хочу такой — рассчитать</button>
+            `;
+            card.querySelector('button').addEventListener('click', () => {
+              state.leadContext = {
+                type: 'specific_car',
+                brand: altM.brand,
+                modelName: `${altM.brand} ${altM.shortName || altM.name}`,
+                country: altM.country,
+                flag: altM.flag,
+                gen: altG,
+                color: state.specColor,
+                budget,
+                isAlternativeFor: `${model.brand} ${model.shortName || model.name} (${gen.label})`
+              };
+              updateLeadContextUI();
+              scrollToLeadForm();
+            });
+            altGrid.appendChild(card);
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // ВКЛАДКА 3 — КАЛЬКУЛЯТОР ПРИГОНА
+    // =========================================================================
+    function getDutyEurPerCc(age, cc) {
+      if (age === '3to5') {
+        if (cc <= 1000) return 1.5;
+        if (cc <= 1500) return 1.7;
+        if (cc <= 1800) return 2.5;
+        if (cc <= 2300) return 2.7;
+        if (cc <= 3000) return 3.0;
+        return 3.6;
+      }
+      if (age === 'over5') {
+        if (cc <= 1000) return 3.0;
+        if (cc <= 1500) return 3.2;
+        if (cc <= 1800) return 3.5;
+        if (cc <= 2300) return 4.8;
+        if (cc <= 3000) return 5.0;
+        return 5.7;
+      }
+      return 0;
+    }
+
+    function recalculate() {
+      const cfg = COUNTRIES[state.country];
+      const rate = state.rates[cfg.currency];
+      const eurRate = state.rates.EUR;
+      const priceForeign = Math.max(0, Number(state.price) || 0);
+      const cc = Math.max(660, Math.min(3500, Number(state.engine) || 1500));
+
+      const carRub = priceForeign * rate;
+      const freightRub = cfg.freightRub;
+
+      let dutyRub = 0;
+      let dutyNote = '';
+      if (state.age === 'under3') {
+        dutyRub = carRub * 0.48;
+        dutyNote = '48% от таможенной стоимости авто';
+      } else {
+        const eurRatePerCc = getDutyEurPerCc(state.age, cc);
+        dutyRub = eurRatePerCc * cc * eurRate;
+        dutyNote = `${eurRatePerCc.toFixed(1)} € / см³ × ${fmtInt(cc)} см³`;
+      }
+
+      const isHighUtil = cc > 3000;
+      const utilRub = state.age === 'under3' ? 3400 : 5200;
+      const utilNote = isHighUtil
+        ? 'Свыше 3.0 л — требуется коммерческий утильсбор (см. предупреждение)'
+        : (state.age === 'under3'
+          ? 'Льготный тариф для физлиц (до 3 лет)'
+          : 'Льготный тариф для физлиц (старше 3 лет)');
+
+      const totalRub = carRub + freightRub + dutyRub + utilRub + BROKER_AND_DOCS_RUB + COMPANY_COMMISSION_RUB;
+
+      state.lastCalc = {
+        countryKey: state.country,
+        countryName: cfg.name,
+        currency: cfg.currency,
+        symbol: cfg.symbol,
+        priceForeign,
+        carRub,
+        freightRub,
+        dutyRub,
+        dutyNote,
+        utilRub,
+        isHighUtil,
+        brokerRub: BROKER_AND_DOCS_RUB,
+        commissionRub: COMPANY_COMMISSION_RUB,
+        totalRub,
+        age: state.age,
+        ageLabel: AGE_LABELS[state.age],
+        engine: cc
+      };
+
+      document.getElementById('priceRubPreview').textContent = `≈ ${fmtRub(carRub)}`;
+      document.getElementById('engineLitersHint').textContent = `${(cc / 1000).toFixed(2).replace(/0$/, '')} л`;
+      document.getElementById('utilWarning').classList.toggle('visible', isHighUtil);
+
+      document.getElementById('bdCarNote').textContent = `${fmtInt(priceForeign)} ${cfg.symbol} (${cfg.currency})`;
+      document.getElementById('bdCarRub').textContent = fmtRub(carRub);
+      document.getElementById('bdFreightNote').textContent = `Расходы в ${cfg.genitive} и доставка до Владивостока`;
+      document.getElementById('bdFreightRub').textContent = fmtRub(freightRub);
+      document.getElementById('bdDutyNote').textContent = dutyNote;
+      document.getElementById('bdDutyRub').textContent = fmtRub(dutyRub);
+      document.getElementById('bdUtilNote').textContent = utilNote;
+      document.getElementById('bdUtilRub').textContent = fmtRub(utilRub);
+      document.getElementById('bdBrokerRub').textContent = fmtRub(BROKER_AND_DOCS_RUB);
+      document.getElementById('bdCommissionRub').textContent = fmtRub(COMPANY_COMMISSION_RUB);
+
+      document.getElementById('totalAgeBadge').textContent = AGE_LABELS[state.age];
+      document.getElementById('totalTurnkey').textContent = fmtRub(totalRub);
+
+      if (state.leadContext.type === 'calculator') {
+        updateLeadContextUI();
+      }
+    }
+
+    function applyCountryUI(resetPrice = true) {
+      const cfg = COUNTRIES[state.country];
+      if (resetPrice) {
+        state.price = cfg.defaultPrice;
+      }
+
+      document.querySelectorAll('#countrySelector .country-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.country === state.country);
+      });
+
+      document.getElementById('priceCountryLabel').textContent = cfg.name;
+      document.getElementById('priceSuffix').textContent = `${cfg.currency} ${cfg.symbol}`;
+      document.getElementById('priceMinLabel').textContent = `${fmtInt(cfg.min)} ${cfg.symbol}`;
+      document.getElementById('priceMaxLabel').textContent = `${fmtInt(cfg.max)} ${cfg.symbol}`;
+
+      const slider = document.getElementById('priceSlider');
+      slider.min = cfg.min;
+      slider.max = cfg.max;
+      slider.step = cfg.step;
+      slider.value = Math.min(cfg.max, Math.max(cfg.min, state.price));
+      setSliderProgress(slider);
+
+      document.getElementById('priceInput').value = fmtInt(state.price);
+
+      const presetsWrap = document.getElementById('pricePresets');
+      presetsWrap.innerHTML = '';
+      cfg.presets.forEach((preset) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-btn' + (state.price === preset.value ? ' active' : '');
+        btn.textContent = preset.label;
+        btn.dataset.value = preset.value;
+        btn.addEventListener('click', () => {
+          state.price = preset.value;
+          document.getElementById('priceInput').value = fmtInt(state.price);
+          slider.value = state.price;
+          setSliderProgress(slider);
+          highlightActivePreset();
+          recalculate();
+        });
+        presetsWrap.appendChild(btn);
+      });
+
+      renderRatesStrip();
+      recalculate();
+    }
+
+    function highlightActivePreset() {
+      document.querySelectorAll('#pricePresets .preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.value) === state.price);
+      });
+    }
+
+    // =========================================================================
+    // ЖЁСТКАЯ МАСКА ТЕЛЕФОНА 8 (999) 123-45-67 + ВАЛИДАЦИЯ TELEGRAM
+    // =========================================================================
+    function extractNormalizedPhoneDigits(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('7')) {
+        digits = '8' + digits.slice(1);
+      } else if (!digits.startsWith('8')) {
+        digits = '8' + digits;
+      }
+      return digits.slice(0, 11);
+    }
+
+    function formatRussianPhone(digits) {
+      if (!digits) return '8 (';
+      const rest = digits.slice(1);
+      if (rest.length === 0) return '8 (';
+      if (rest.length <= 3) return `8 (${rest}`;
+      if (rest.length <= 6) return `8 (${rest.slice(0, 3)}) ${rest.slice(3)}`;
+      if (rest.length <= 8) return `8 (${rest.slice(0, 3)}) ${rest.slice(3, 6)}-${rest.slice(6)}`;
+      return `8 (${rest.slice(0, 3)}) ${rest.slice(3, 6)}-${rest.slice(6, 8)}-${rest.slice(8, 10)}`;
+    }
+
+    function setupPhoneMask(input) {
+      input.addEventListener('focus', () => {
+        if (!input.value.trim()) {
+          input.value = '8 (';
+        }
+        setTimeout(() => {
+          try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) {}
+        }, 0);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          const digits = extractNormalizedPhoneDigits(input.value);
+          const val = input.value;
+          const selStart = input.selectionStart;
+          const selEnd = input.selectionEnd;
+          if (selStart === selEnd && selStart === val.length) {
+            if (digits.length <= 1) {
+              e.preventDefault();
+              input.value = '8 (';
+              return;
+            }
+            if (!/\d$/.test(val)) {
+              e.preventDefault();
+              input.value = formatRussianPhone(digits.slice(0, -1));
+            }
+          }
+        }
+      });
+
+      input.addEventListener('input', () => {
+        const digits = extractNormalizedPhoneDigits(input.value);
+        input.value = formatRussianPhone(digits);
+        input.classList.remove('invalid');
+      });
+
+      input.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+        const digits = extractNormalizedPhoneDigits(text);
+        input.value = formatRussianPhone(digits);
+        input.classList.remove('invalid');
+      });
+
+      input.addEventListener('blur', () => {
+        const digits = extractNormalizedPhoneDigits(input.value);
+        if (digits.length <= 1) {
+          input.value = '';
+        }
+      });
+    }
+
+    function setupTelegramField(input) {
+      input.addEventListener('input', () => {
+        let val = input.value.replace(/\s+/g, '');
+        if (val && !val.startsWith('@')) {
+          val = '@' + val;
+        }
+        input.value = val;
+        input.classList.remove('invalid');
+      });
+
+      input.addEventListener('blur', () => {
+        let val = input.value.trim().replace(/\s+/g, '');
+        if (val === '@') {
+          input.value = '';
+        } else if (val && !val.startsWith('@')) {
+          input.value = '@' + val;
+        }
+      });
+    }
+
+    // =========================================================================
+    // АНТИСПАМ: СВАЙП-ПОЛЗУНОК + ЖИВОЙ 45-СЕКУНДНЫЙ ТАЙМЕР (localStorage)
+    // =========================================================================
+    function updateSwipeVisual(val) {
+      const container = document.getElementById('swipeCaptcha');
+      const fill = document.getElementById('swipeFill');
+      const thumb = document.getElementById('swipeThumb');
+      const label = document.getElementById('swipeLabel');
+      const icon = document.getElementById('swipeThumbIcon');
+      if (!container || !fill || !thumb || !label || !icon) return;
+
+      const pct = Math.max(0, Math.min(100, val));
+      const trackWidth = container.clientWidth || 300;
+      const maxLeft = Math.max(4, trackWidth - 46);
+      const leftPx = 4 + ((maxLeft - 4) * pct) / 100;
+
+      thumb.style.left = leftPx + 'px';
+      fill.style.width = Math.min(100, pct + 10) + '%';
+
+      if (state.swipeVerified) {
+        container.classList.add('verified');
+        label.textContent = '✓ Проверка пройдена';
+        icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+      } else {
+        container.classList.remove('verified');
+        label.textContent = 'Проведите вправо для защиты от спама →';
+        icon.innerHTML = '<polyline points="9 18 15 12 9 6"/>';
+      }
+    }
+
+    function resetSwipeCaptcha() {
+      state.swipeVerified = false;
+      const range = document.getElementById('swipeRange');
+      if (range) range.value = 0;
+      updateSwipeVisual(0);
+      refreshSubmitButtonState();
+    }
+
+    function getCooldownRemainingSec() {
+      try {
+        const lastTs = Number(localStorage.getItem(COOLDOWN_STORAGE_KEY) || 0);
+        if (!lastTs) return 0;
+        const elapsed = Math.floor((Date.now() - lastTs) / 1000);
+        const left = COOLDOWN_SECONDS - elapsed;
+        if (left <= 0) {
+          localStorage.removeItem(COOLDOWN_STORAGE_KEY);
+          return 0;
+        }
+        return left;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function clearCooldownStorage() {
+      try {
+        localStorage.removeItem(COOLDOWN_STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    function setCooldownNow() {
+      try {
+        localStorage.setItem(COOLDOWN_STORAGE_KEY, String(Date.now()));
+      } catch (_) {}
+      startCooldownTicker();
+    }
+
+    function refreshSubmitButtonState() {
+      const btn = document.getElementById('submitLeadBtn');
+      const btnText = document.getElementById('submitLeadBtnText');
+      const spinner = document.getElementById('submitLeadSpinner');
+      const icon = document.getElementById('submitLeadIcon');
+      const note = document.getElementById('cooldownNote');
+      if (!btn || !btnText) return;
+
+      if (state.isSubmitting) {
+        btn.disabled = true;
+        if (spinner) spinner.style.display = 'inline-block';
+        if (icon) icon.style.display = 'none';
+        btnText.textContent = 'Отправляем заявку...';
+        return;
+      }
+
+      if (spinner) spinner.style.display = 'none';
+      if (icon) icon.style.display = 'inline-block';
+
+      const remaining = getCooldownRemainingSec();
+      if (remaining > 0) {
+        btn.disabled = true;
+        btnText.textContent = `Повторная отправка через ${remaining} сек...`;
+        if (note) {
+          note.textContent = `Защита от спама: новую заявку можно отправить через ${remaining} сек.`;
+          note.classList.add('visible');
+        }
+      } else {
+        if (note) {
+          note.textContent = '';
+          note.classList.remove('visible');
+        }
+        btnText.textContent = 'Отправить заявку в Telegram';
+        btn.disabled = !state.swipeVerified;
+      }
+    }
+
+    function startCooldownTicker() {
+      if (state.cooldownTimer) {
+        clearInterval(state.cooldownTimer);
+        state.cooldownTimer = null;
+      }
+
+      refreshSubmitButtonState();
+      if (getCooldownRemainingSec() > 0) {
+        state.cooldownTimer = setInterval(() => {
+          const left = getCooldownRemainingSec();
+          if (left <= 0) {
+            clearInterval(state.cooldownTimer);
+            state.cooldownTimer = null;
+            clearCooldownStorage();
+            // Автоматически сбрасываем свайп и возвращаем форму к готовности без перезагрузки страницы
+            resetSwipeCaptcha();
+            refreshSubmitButtonState();
+          } else {
+            refreshSubmitButtonState();
+          }
+        }, 1000);
+      }
+    }
+
+    // =========================================================================
+    // ФОРМА ЗАЯВКИ И ИСПРАВЛЕННАЯ ОТПРАВКА В TELEGRAM
+    // =========================================================================
+    function setAlert(id, msg) {
+      const box = document.getElementById(id);
+      if (!box) return;
+      if (msg) {
+        box.textContent = msg;
+        box.classList.add('visible');
+      } else {
+        box.textContent = '';
+        box.classList.remove('visible');
+      }
+    }
+
+    function updateLeadContextUI() {
+      const tag = document.getElementById('attachedTag');
+      const main = document.getElementById('attachedMain');
+      const sub = document.getElementById('attachedSub');
+      const resetBtn = document.getElementById('resetContextBtn');
+      const ctx = state.leadContext;
+
+      if (ctx.type === 'budget_model' && ctx.model) {
+        const m = ctx.model;
+        tag.textContent = 'Подбор по бюджету · Выбранная модель';
+        main.textContent = `${m.flag} ${m.name} (${m.years} гг.)`;
+        sub.textContent = `${m.bodyType} · ${m.engine} · ${fmtRub(m.priceMin)} – ${fmtRub(m.priceMax)} · Ваш бюджет: ${fmtRub(ctx.budget)}`;
+        resetBtn.style.display = 'inline';
+      } else if (ctx.type === 'specific_car' && ctx.gen) {
+        tag.textContent = ctx.isAlternativeFor
+          ? 'Конкретное авто · Подобранная альтернатива'
+          : 'Конкретное авто · Конфигуратор';
+        main.textContent = `${ctx.flag} ${ctx.modelName} · ${ctx.gen.label}`;
+        sub.textContent = `${ctx.gen.bodyType} · ${ctx.gen.engine} · Цвет: ${ctx.color} · Бюджет: ${fmtRub(ctx.budget)}`;
+        resetBtn.style.display = 'inline';
+      } else if (ctx.type === 'calculator' && state.lastCalc) {
+        const c = state.lastCalc;
+        tag.textContent = 'Прикреплён расчёт калькулятора';
+        main.textContent = `${COUNTRIES[c.countryKey].flag} ${c.countryName}: ${fmtInt(c.priceForeign)} ${c.symbol} → ${fmtRub(c.totalRub)} под ключ`;
+        sub.textContent = `${c.ageLabel} · ${fmtInt(c.engine)} см³ · Пошлина: ${fmtRub(c.dutyRub)}${c.isHighUtil ? ' · ⚠️ Объём > 3.0 л' : ''}`;
+        resetBtn.style.display = 'none';
+      } else {
+        tag.textContent = 'Подбор по бюджету';
+        main.textContent = `Бюджет до ${fmtRub(state.budget)} · Кузов: ${state.bodyFilter}`;
+        sub.textContent = 'Выберите конкретную модель выше или оставьте заявку на индивидуальный подбор.';
+        resetBtn.style.display = 'none';
+      }
+    }
+
+    function scrollToLeadForm() {
+      document.getElementById('leadFormWrap').style.display = 'block';
+      document.getElementById('successScreen').classList.remove('visible');
+      setAlert('formErrorBox', '');
+      refreshSubmitButtonState();
+
+      const section = document.getElementById('leadFormSection');
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      section.classList.remove('highlight-pulse');
+      void section.offsetWidth;
+      section.classList.add('highlight-pulse');
+      setTimeout(() => section.classList.remove('highlight-pulse'), 1500);
+      setTimeout(() => {
+        const nameInput = document.getElementById('clientName');
+        if (nameInput && !nameInput.value.trim()) nameInput.focus({ preventScroll: true });
+      }, 450);
+    }
+
+    function buildTelegramMessage(name, phoneStr, tgStr, comment) {
+      const lines = [];
+      lines.push(`🚘 <b>Новая заявка — ${escapeHtml(CLIENT_CONFIG.companyName)}</b>`);
+      lines.push('');
+
+      const ctx = state.leadContext;
+      if (ctx.type === 'budget_model' && ctx.model) {
+        const m = ctx.model;
+        lines.push(`📂 <b>Раздел:</b> Подбор по бюджету`);
+        lines.push(`🚗 <b>Модель:</b> ${escapeHtml(m.name)} (${escapeHtml(m.years)} гг.)`);
+        lines.push(`🏷️ <b>Кузов:</b> ${escapeHtml(m.bodyType)}`);
+        lines.push(`🌍 <b>Страна:</b> ${m.flag} ${escapeHtml(m.country)}`);
+        lines.push(`⚙️ <b>Двигатель:</b> ${escapeHtml(m.engine)}`);
+        lines.push(`💰 <b>Вилка цены:</b> ${fmtRub(m.priceMin)} – ${fmtRub(m.priceMax)}`);
+        lines.push(`🎯 <b>Бюджет клиента:</b> ${fmtRub(ctx.budget)}`);
+      } else if (ctx.type === 'specific_car' && ctx.gen) {
+        lines.push(`📂 <b>Раздел:</b> Конкретное авто`);
+        lines.push(`🚗 <b>Авто:</b> ${escapeHtml(ctx.modelName)} · ${escapeHtml(ctx.gen.label)}`);
+        lines.push(`🏷️ <b>Кузов:</b> ${escapeHtml(ctx.gen.bodyType)}`);
+        lines.push(`🌍 <b>Страна:</b> ${ctx.flag} ${escapeHtml(ctx.country)}`);
+        lines.push(`⚙️ <b>Двигатель:</b> ${escapeHtml(ctx.gen.engine)}`);
+        lines.push(`🎨 <b>Цвет:</b> ${escapeHtml(ctx.color)}`);
+        lines.push(`💰 <b>Вилка поколения:</b> ${fmtRub(ctx.gen.priceMin)} – ${fmtRub(ctx.gen.priceMax)}`);
+        lines.push(`🎯 <b>Бюджет клиента:</b> ${fmtRub(ctx.budget)}`);
+        if (ctx.isAlternativeFor) {
+          lines.push(`🔄 <b>Альтернатива вместо:</b> ${escapeHtml(ctx.isAlternativeFor)}`);
+        }
+      } else if (ctx.type === 'calculator' && state.lastCalc) {
+        const c = state.lastCalc;
+        const flag = COUNTRIES[c.countryKey].flag;
+        lines.push(`📂 <b>Раздел:</b> Калькулятор пригона`);
+        lines.push(`🌍 <b>Страна:</b> ${flag} ${escapeHtml(c.countryName)}`);
+        lines.push(`💵 <b>Цена авто:</b> ${fmtInt(c.priceForeign)} ${c.symbol} (${fmtRub(c.carRub)})`);
+        lines.push(`📅 <b>Возраст:</b> ${escapeHtml(c.ageLabel)}`);
+        lines.push(`⚙️ <b>Объём двигателя:</b> ${fmtInt(c.engine)} см³`);
+        lines.push('');
+        lines.push(`📊 <b>Смета:</b>`);
+        lines.push(`• Расходы и фрахт: ${fmtRub(c.freightRub)}`);
+        lines.push(`• Пошлина: ${fmtRub(c.dutyRub)} (${escapeHtml(c.dutyNote)})`);
+        lines.push(`• Утильсбор: ${fmtRub(c.utilRub)}${c.isHighUtil ? ' ⚠️ >3.0 л (комм. утиль!)' : ''}`);
+        lines.push(`• Брокер, СВХ, СБКТС, ЭПТС: ${fmtRub(c.brokerRub)}`);
+        lines.push(`• Комиссия: ${fmtRub(c.commissionRub)}`);
+        lines.push(`🔥 <b>Итого под ключ во Владивостоке: ${fmtRub(c.totalRub)}</b>`);
+      } else {
+        lines.push(`📂 <b>Раздел:</b> Подбор по бюджету (общий запрос)`);
+        lines.push(`🎯 <b>Бюджет клиента:</b> до ${fmtRub(state.budget)}`);
+        lines.push(`🏷️ <b>Фильтр кузова:</b> ${escapeHtml(state.bodyFilter)}`);
+      }
+
+      lines.push('');
+      lines.push(`👤 <b>Имя:</b> ${escapeHtml(name)}`);
+      if (phoneStr) lines.push(`📞 <b>Телефон:</b> ${escapeHtml(phoneStr)}`);
+      if (tgStr) lines.push(`✈️ <b>Telegram:</b> ${escapeHtml(tgStr)}`);
+      if (comment) lines.push(`💬 <b>Комментарий:</b> ${escapeHtml(comment)}`);
+
+      return lines.join('\n');
+    }
+
+    async function sendToTelegram(text, target = 'leads') {
+      const token = target === 'support'
+        ? (CLIENT_CONFIG.supportBotToken || CLIENT_CONFIG.leadsBotToken)
+        : CLIENT_CONFIG.leadsBotToken;
+      const chatId = target === 'support'
+        ? (CLIENT_CONFIG.supportChatId || CLIENT_CONFIG.leadsChatId)
+        : CLIENT_CONFIG.leadsChatId;
+
+      if (!token || token === 'YOUR_BOT_TOKEN' || !chatId || chatId === 'YOUR_CHAT_ID') {
+        throw new Error('Telegram-бот не настроен: проверьте ключи в CLIENT_CONFIG.');
+      }
+
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: 'HTML'
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error('TG API error');
+      }
+      return data;
+    }
+
+    async function handleLeadSubmit(e) {
+      e.preventDefault();
+      setAlert('formErrorBox', '');
+
+      // 1. Honeypot
+      const hpVal = document.getElementById('hpWebsite').value.trim();
+      if (hpVal) {
+        document.getElementById('leadForm').reset();
+        document.getElementById('leadFormWrap').style.display = 'none';
+        document.getElementById('successScreen').classList.add('visible');
+        return;
+      }
+
+      // 2. Cooldown
+      const remaining = getCooldownRemainingSec();
+      if (remaining > 0) {
+        setAlert('formErrorBox', `Подождите ${remaining} сек. перед отправкой следующей заявки.`);
+        return;
+      }
+
+      // 3. Swipe anti-spam
+      if (!state.swipeVerified) {
+        setAlert('formErrorBox', 'Пожалуйста, проведите ползунок защиты от спама вправо.');
+        return;
+      }
+
+      // 4. 152-FZ Consent
+      const consentCheckbox = document.getElementById('consent152');
+      const consentRow = document.getElementById('consentRow');
+      if (!consentCheckbox.checked) {
+        consentRow.classList.add('invalid');
+        setAlert('formErrorBox', 'Подтвердите согласие на обработку персональных данных в соответствии с 152-ФЗ.');
+        consentCheckbox.focus();
+        return;
+      }
+      consentRow.classList.remove('invalid');
+
+      // 5. Name (min 2 chars)
+      const nameInput = document.getElementById('clientName');
+      const name = nameInput.value.trim();
+      if (name.length < 2) {
+        nameInput.classList.add('invalid');
+        setAlert('formErrorBox', 'Укажите ваше имя (минимум 2 символа).');
+        nameInput.focus();
+        return;
+      }
+      nameInput.classList.remove('invalid');
+
+      // 6. Contact validation
+      const phoneInput = document.getElementById('clientPhone');
+      const tgInput = document.getElementById('clientTelegram');
+
+      const rawPhoneDigits = extractNormalizedPhoneDigits(phoneInput.value);
+      const hasAnyPhoneDigits = rawPhoneDigits.length > 1;
+      const isPhoneValid = rawPhoneDigits.length === 11 && rawPhoneDigits.startsWith('8');
+
+      let tgVal = tgInput.value.trim().replace(/\s+/g, '');
+      if (tgVal && !tgVal.startsWith('@')) {
+        tgVal = '@' + tgVal;
+        tgInput.value = tgVal;
+      }
+      const tgCleanLen = tgVal.replace(/^@/, '').length;
+      const hasAnyTg = tgCleanLen > 0;
+      const isTgValid = tgCleanLen >= 4;
+
+      if (state.contactMode === 'phone') {
+        if (!hasAnyPhoneDigits && !isTgValid) {
+          phoneInput.classList.add('invalid');
+          setAlert('formErrorBox', 'Введите номер телефона полностью в формате 8 (999) 123-45-67 (11 цифр) или переключитесь на Telegram.');
+          phoneInput.focus();
+          return;
+        }
+        if (hasAnyPhoneDigits && !isPhoneValid) {
+          phoneInput.classList.add('invalid');
+          setAlert('formErrorBox', 'Номер телефона введён не полностью: после 8 должно быть ровно 10 цифр (всего 11 цифр).');
+          phoneInput.focus();
+          return;
+        }
+      } else {
+        if (!hasAnyTg && !isPhoneValid) {
+          tgInput.classList.add('invalid');
+          setAlert('formErrorBox', 'Укажите ваш Telegram @username (минимум 4 символа) или переключитесь на Телефон.');
+          tgInput.focus();
+          return;
+        }
+        if (hasAnyTg && !isTgValid) {
+          tgInput.classList.add('invalid');
+          setAlert('formErrorBox', 'Telegram @username должен содержать минимум 4 символа после @.');
+          tgInput.focus();
+          return;
+        }
+      }
+
+      if (hasAnyPhoneDigits && !isPhoneValid) {
+        phoneInput.classList.add('invalid');
+        setAlert('formErrorBox', 'Проверьте номер телефона: должно быть 11 цифр в формате 8 (999) 123-45-67.');
+        return;
+      }
+      if (hasAnyTg && !isTgValid) {
+        tgInput.classList.add('invalid');
+        setAlert('formErrorBox', 'Проверьте Telegram @username: минимум 4 символа.');
+        return;
+      }
+
+      const finalPhone = isPhoneValid ? formatRussianPhone(rawPhoneDigits) : '';
+      const finalTg = isTgValid ? tgVal : '';
+      const comment = document.getElementById('clientComment').value.trim();
+
+      state.isSubmitting = true;
+      refreshSubmitButtonState();
+
+      // Этап 1: строго сетевой запрос доставки в Telegram
+      let delivered = false;
+      try {
+        const messageText = buildTelegramMessage(name, finalPhone, finalTg, comment);
+        await sendToTelegram(messageText, 'leads');
+        delivered = true;
+      } catch (err) {
+        setAlert(
+          'formErrorBox',
+          err && err.message === 'TG API error'
+            ? 'Telegram API отклонил запрос. Проверьте ключи бота в CLIENT_CONFIG.'
+            : 'Не удалось связаться с Telegram. Проверьте подключение к интернету и попробуйте снова.'
+        );
+      } finally {
+        state.isSubmitting = false;
+      }
+
+      // Этап 2: отдельный try/catch для обновления интерфейса после успешной доставки
+      if (delivered) {
+        try {
+          setAlert('formErrorBox', '');
+          document.getElementById('leadForm').reset();
+          resetSwipeCaptcha();
+          setCooldownNow();
+          document.getElementById('leadFormWrap').style.display = 'none';
+          const contactSummary = [finalPhone, finalTg].filter(Boolean).join(' / ');
+          document.getElementById('successDesc').textContent =
+            `Спасибо, ${name}! Заявка передана менеджеру ${CLIENT_CONFIG.companyName}. Свяжемся по контакту ${contactSummary} в ближайшее время.`;
+          document.getElementById('successScreen').classList.add('visible');
+        } catch (uiErr) {
+          console.warn('UI cleanup warning:', uiErr);
+        }
+      } else {
+        refreshSubmitButtonState();
+      }
+    }
+
+    async function handleBugReportSubmit(e) {
+      e.preventDefault();
+      setAlert('bugErrorBox', '');
+      const desc = document.getElementById('bugDescription').value.trim();
+      const contact = document.getElementById('bugContact').value.trim();
+
+      if (desc.length < 5) {
+        setAlert('bugErrorBox', 'Опишите проблему чуть подробнее (минимум 5 символов).');
+        document.getElementById('bugDescription').focus();
+        return;
+      }
+
+      const btn = document.getElementById('submitBugBtn');
+      const spinner = document.getElementById('submitBugSpinner');
+      const textSpan = document.getElementById('submitBugBtnText');
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+      textSpan.textContent = 'Отправляем...';
+
+      let delivered = false;
+      try {
+        const lines = [
+          `🛠 <b>[БАГ-РЕПОРТ] — ${escapeHtml(CLIENT_CONFIG.companyName)}</b>`,
+          '',
+          `📝 <b>Описание:</b> ${escapeHtml(desc)}`,
+          contact ? `📱 <b>Контакт:</b> ${escapeHtml(contact)}` : `📱 <b>Контакт:</b> не указан`,
+          `📱 <b>Экран:</b> ${window.innerWidth}×${window.innerHeight} · Вкладка: ${escapeHtml(state.activeTab)}`
+        ];
+        await sendToTelegram(lines.join('\n'), 'support');
+        delivered = true;
+      } catch (err) {
+        setAlert(
+          'bugErrorBox',
+          err && err.message === 'TG API error'
+            ? 'Telegram API отклонил запрос отчёта. Проверьте supportBotToken/supportChatId.'
+            : 'Нет соединения с Telegram. Попробуйте позже.'
+        );
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+        textSpan.textContent = 'Отправить отчёт';
+      }
+
+      if (delivered) {
+        try {
+          document.getElementById('bugForm').reset();
+          document.getElementById('bugForm').style.display = 'none';
+          document.getElementById('bugSuccessBox').style.display = 'block';
+        } catch (uiErr) {
+          console.warn('Bug modal UI warning:', uiErr);
+        }
+      }
+    }
+
+    // =========================================================================
+    // ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК И ИНИЦИАЛИЗАЦИЯ
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const map = {
+        budget: { btn: 'tabBudgetBtn', panel: 'panelBudget' },
+        specific: { btn: 'tabSpecificBtn', panel: 'panelSpecific' },
+        calc: { btn: 'tabCalcBtn', panel: 'panelCalc' }
+      };
+
+      Object.keys(map).forEach((key) => {
+        const active = key === tab;
+        const btn = document.getElementById(map[key].btn);
+        const panel = document.getElementById(map[key].panel);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+        panel.classList.toggle('active', active);
+      });
+
+      if (tab === 'calc' && state.leadContext.type === 'budget_overview') {
+        state.leadContext = { type: 'calculator' };
+        updateLeadContextUI();
+      } else if (tab === 'budget' && state.leadContext.type === 'calculator') {
+        state.leadContext = { type: 'budget_overview' };
+        updateLeadContextUI();
+      }
+    }
+
+    function setContactMode(mode) {
+      state.contactMode = mode;
+      const isPhone = mode === 'phone';
+      document.getElementById('modePhoneBtn').classList.toggle('active', isPhone);
+      document.getElementById('modeTgBtn').classList.toggle('active', !isPhone);
+      document.getElementById('phoneFieldWrap').style.display = isPhone ? 'block' : 'none';
+      document.getElementById('tgFieldWrap').style.display = isPhone ? 'none' : 'block';
+      setAlert('formErrorBox', '');
+    }
+
+    function initApp() {
+      applyClientConfig();
+      initSnowEffect();
+
+      // Drawer & sectioned navigation
+      document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackBtn').addEventListener('click', () => showDrawerView('menu', ''));
+
+      document.querySelectorAll('.drawer-nav-item[data-drawer-target]').forEach((item) => {
+        item.addEventListener('click', () => {
+          showDrawerView(item.dataset.drawerTarget, item.dataset.drawerTitle);
+        });
+      });
+
+      // Bug Modal
+      document.getElementById('openBugModalBtn').addEventListener('click', openBugModal);
+      document.getElementById('closeBugModalBtn').addEventListener('click', closeBugModal);
+      document.getElementById('bugDoneBtn').addEventListener('click', closeBugModal);
+      document.getElementById('bugModalBackdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeBugModal();
+      });
+      document.getElementById('bugForm').addEventListener('submit', handleBugReportSubmit);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeBugModal();
+          closeDrawer();
+        }
+      });
+
+      // 3 Tabs
+      document.getElementById('tabBudgetBtn').addEventListener('click', () => switchTab('budget'));
+      document.getElementById('tabSpecificBtn').addEventListener('click', () => switchTab('specific'));
+      document.getElementById('tabCalcBtn').addEventListener('click', () => switchTab('calc'));
+
+      // Tab 1: Budget slider + presets + body filter
+      const budgetSlider = document.getElementById('budgetSlider');
+      setSliderProgress(budgetSlider);
+      budgetSlider.addEventListener('input', () => {
+        state.budget = Number(budgetSlider.value);
+        setSliderProgress(budgetSlider);
+        renderBudgetModels();
+      });
+
+      document.querySelectorAll('#budgetPresets .preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.budget = Number(btn.dataset.budget);
+          budgetSlider.value = state.budget;
+          setSliderProgress(budgetSlider);
+          renderBudgetModels();
+        });
+      });
+
+      document.querySelectorAll('#bodyFilterPills .filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.bodyFilter = pill.dataset.body;
+          document.querySelectorAll('#bodyFilterPills .filter-pill').forEach((p) => {
+            p.classList.toggle('active', p === pill);
+          });
+          renderBudgetModels();
+        });
+      });
+
+      document.getElementById('resetFilterBtn').addEventListener('click', () => {
+        state.bodyFilter = 'Все';
+        document.querySelectorAll('#bodyFilterPills .filter-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.body === 'Все');
+        });
+        renderBudgetModels();
+      });
+
+      // Tab 2: Specific Car builder
+      renderSpecificBrands();
+      renderSpecificColors();
+
+      const specBudgetSlider = document.getElementById('specificBudgetSlider');
+      const specBudgetInput = document.getElementById('specificBudgetInput');
+      setSliderProgress(specBudgetSlider);
+
+      specBudgetSlider.addEventListener('input', () => {
+        state.specBudget = Number(specBudgetSlider.value);
+        specBudgetInput.value = fmtInt(state.specBudget);
+        setSliderProgress(specBudgetSlider);
+        renderSpecificResult();
+      });
+
+      specBudgetInput.addEventListener('input', () => {
+        const digits = specBudgetInput.value.replace(/[^\d]/g, '');
+        const numeric = digits ? Number(digits) : 500000;
+        state.specBudget = numeric;
+        specBudgetSlider.value = Math.min(4500000, Math.max(500000, numeric));
+        setSliderProgress(specBudgetSlider);
+        renderSpecificResult();
+      });
+
+      specBudgetInput.addEventListener('blur', () => {
+        state.specBudget = Math.max(500000, Number(state.specBudget) || 500000);
+        specBudgetInput.value = fmtInt(state.specBudget);
+        specBudgetSlider.value = Math.min(4500000, state.specBudget);
+        setSliderProgress(specBudgetSlider);
+        renderSpecificResult();
+      });
+
+      // Tab 3: Calculator controls
+      document.querySelectorAll('#countrySelector .country-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.country = btn.dataset.country;
+          applyCountryUI(true);
+        });
+      });
+
+      const priceSlider = document.getElementById('priceSlider');
+      const priceInput = document.getElementById('priceInput');
+
+      priceSlider.addEventListener('input', () => {
+        state.price = Number(priceSlider.value);
+        priceInput.value = fmtInt(state.price);
+        setSliderProgress(priceSlider);
+        highlightActivePreset();
+        recalculate();
+      });
+
+      priceInput.addEventListener('input', () => {
+        const digits = priceInput.value.replace(/[^\d]/g, '');
+        const numeric = digits ? Number(digits) : 0;
+        state.price = numeric;
+        const cfg = COUNTRIES[state.country];
+        priceSlider.value = Math.min(cfg.max, Math.max(cfg.min, numeric));
+        setSliderProgress(priceSlider);
+        highlightActivePreset();
+        recalculate();
+      });
+
+      priceInput.addEventListener('blur', () => {
+        priceInput.value = fmtInt(state.price);
+      });
+
+      document.querySelectorAll('#ageSelector .age-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.age = btn.dataset.age;
+          document.querySelectorAll('#ageSelector .age-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          recalculate();
+        });
+      });
+
+      const engineSlider = document.getElementById('engineSlider');
+      const engineInput = document.getElementById('engineInput');
+      setSliderProgress(engineSlider);
+
+      engineSlider.addEventListener('input', () => {
+        state.engine = Number(engineSlider.value);
+        engineInput.value = state.engine;
+        setSliderProgress(engineSlider);
+        recalculate();
+      });
+
+      engineInput.addEventListener('input', () => {
+        const val = Number(engineInput.value);
+        if (!isNaN(val) && val > 0) {
+          const clamped = Math.max(660, Math.min(3500, val));
+          state.engine = clamped;
+          engineSlider.value = clamped;
+          setSliderProgress(engineSlider);
+          recalculate();
+        }
+      });
+
+      engineInput.addEventListener('blur', () => {
+        const val = Number(engineInput.value);
+        const clamped = isNaN(val) ? 1500 : Math.max(660, Math.min(3500, Math.round(val)));
+        state.engine = clamped;
+        engineInput.value = clamped;
+        engineSlider.value = clamped;
+        setSliderProgress(engineSlider);
+        recalculate();
+      });
+
+      document.getElementById('ctaFromCalc').addEventListener('click', () => {
+        state.leadContext = { type: 'calculator' };
+        updateLeadContextUI();
+        scrollToLeadForm();
+      });
+
+      // Lead Form controls & masks
+      document.getElementById('modePhoneBtn').addEventListener('click', () => setContactMode('phone'));
+      document.getElementById('modeTgBtn').addEventListener('click', () => setContactMode('telegram'));
+      setupPhoneMask(document.getElementById('clientPhone'));
+      setupTelegramField(document.getElementById('clientTelegram'));
+
+      document.getElementById('clientName').addEventListener('input', (e) => {
+        e.target.classList.remove('invalid');
+      });
+
+      document.getElementById('consent152').addEventListener('change', () => {
+        document.getElementById('consentRow').classList.remove('invalid');
+      });
+
+      document.getElementById('resetContextBtn').addEventListener('click', () => {
+        state.leadContext = state.activeTab === 'calc'
+          ? { type: 'calculator' }
+          : { type: 'budget_overview' };
+        updateLeadContextUI();
+      });
+
+      // Swipe Anti-Spam
+      const swipeRange = document.getElementById('swipeRange');
+      swipeRange.addEventListener('input', () => {
+        if (state.swipeVerified) return;
+        const val = Number(swipeRange.value);
+        if (val >= 92) {
+          state.swipeVerified = true;
+          swipeRange.value = 100;
+          updateSwipeVisual(100);
+          refreshSubmitButtonState();
+          setAlert('formErrorBox', '');
+        } else {
+          updateSwipeVisual(val);
+        }
+      });
+
+      const handleSwipeRelease = () => {
+        if (!state.swipeVerified) {
+          swipeRange.value = 0;
+          updateSwipeVisual(0);
+        }
+      };
+      swipeRange.addEventListener('change', handleSwipeRelease);
+      swipeRange.addEventListener('pointerup', handleSwipeRelease);
+      swipeRange.addEventListener('touchend', handleSwipeRelease);
+      window.addEventListener('resize', () => {
+        updateSwipeVisual(state.swipeVerified ? 100 : Number(swipeRange.value));
+      });
+
+      document.getElementById('leadForm').addEventListener('submit', handleLeadSubmit);
+      document.getElementById('newRequestBtn').addEventListener('click', () => {
+        document.getElementById('successScreen').classList.remove('visible');
+        document.getElementById('leadFormWrap').style.display = 'block';
+        setAlert('formErrorBox', '');
+        // Восстановим автоподстановку из Telegram Mini App при повторной заявке, если открыто в TG
+        initTelegramMiniApp();
+        refreshSubmitButtonState();
+      });
+
+      // Первичная инициализация
+      applyCountryUI(true);
+      renderBudgetModels();
+      updateLeadContextUI();
+      updateSwipeVisual(0);
+      startCooldownTicker();
+      initTelegramMiniApp();
+      fetchCbrRates();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
